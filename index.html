@@ -12,108 +12,7 @@
 <link rel="apple-touch-icon" href="icone-192.png">
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-<style>
-  :root {
-    --bg: #0f0f12; --bg-2: #18181d; --bg-3: #23232a; --fg: #ececf1; --fg-2: #a1a1ad;
-    --acento: #f2a93b; --favorito: #f5c518; --borda: #2c2c34;
-    --raio: 12px; --gutter: 16px;
-  }
-  @media (prefers-color-scheme: light) {
-    :root:not([data-theme="dark"]) { --bg: #f6f5f2; --bg-2: #ffffff; --bg-3: #ecebe7; --fg: #1b1b1f; --fg-2: #5c5c66; --borda: #dedcd6; --favorito: #d99a00; }
-  }
-  :root[data-theme="dark"] { --bg: #0f0f12; --bg-2: #18181d; --bg-3: #23232a; --fg: #ececf1; --fg-2: #a1a1ad; --borda: #2c2c34; --favorito: #f5c518; }
-  :root[data-theme="light"] { --bg: #f6f5f2; --bg-2: #ffffff; --bg-3: #ecebe7; --fg: #1b1b1f; --fg-2: #5c5c66; --borda: #dedcd6; --favorito: #d99a00; }
-  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  [hidden] { display: none !important; }
-  html, body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-  body { min-height: 100dvh; overflow-x: hidden; }
-  button { font: inherit; color: inherit; cursor: pointer; }
-  .topo { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 6px; padding: calc(env(safe-area-inset-top) + 8px) 8px 8px var(--gutter); background: color-mix(in srgb, var(--bg) 90%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--borda); }
-  .topo h1 { font-size: 1.15rem; margin: 0; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .icone-btn { background: none; border: 0; padding: 8px; border-radius: 10px; min-width: 40px; min-height: 40px; display: inline-grid; place-items: center; }
-  .icone-btn:active { background: var(--bg-3); }
-  .icone-btn svg { width: 22px; height: 22px; }
-  main { padding: var(--gutter); padding-bottom: calc(env(safe-area-inset-bottom) + 24px); max-width: 1100px; margin: 0 auto; }
-  .centro { min-height: 50dvh; display: grid; place-items: center; text-align: center; padding: var(--gutter); }
-  .btn { border: 0; background: var(--acento); color: #1b1300; font-weight: 600; padding: 12px 20px; border-radius: 999px; }
-  .btn.sec { background: var(--bg-3); color: var(--fg); }
-  .muted { color: var(--fg-2); }
-
-  /* busca e filtros */
-  .busca { position: relative; margin-bottom: 10px; }
-  .busca input { width: 100%; padding: 12px 14px 12px 40px; border-radius: 999px; border: 1px solid var(--borda); background: var(--bg-2); color: var(--fg); font: inherit; }
-  .busca svg { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); width: 18px; height: 18px; color: var(--fg-2); }
-  .chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 14px; scrollbar-width: none; }
-  .chips::-webkit-scrollbar { display: none; }
-  .chip { flex: none; border: 1px solid var(--borda); background: var(--bg-2); padding: 7px 14px; border-radius: 999px; font-size: .9rem; }
-  .chip[aria-pressed=true] { background: var(--acento); border-color: var(--acento); color: #1b1300; font-weight: 600; }
-
-  .grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 14px; }
-  .card { position: relative; background: var(--bg-2); border: 1px solid var(--borda); border-radius: var(--raio); overflow: hidden; cursor: pointer; }
-  .capa { aspect-ratio: 2 / 3; background: var(--bg-3); display: grid; place-items: center; overflow: hidden; }
-  .capa img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .card .info { padding: 8px 10px 10px; }
-  .card .nome { font-weight: 600; font-size: .95rem; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-  .card .sub { font-size: .8rem; color: var(--fg-2); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .card .cat { position: absolute; top: 8px; left: 8px; font-size: .7rem; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: rgba(0,0,0,.6); color: #fff; }
-  .fav-btn { position: absolute; top: 4px; right: 4px; border: 0; background: rgba(0,0,0,.45); color: #fff; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; }
-  .fav-btn svg { width: 18px; height: 18px; }
-  .fav-btn[aria-pressed=true] { color: var(--favorito); }
-  .barra { height: 3px; background: var(--bg-3); }
-  .barra i { display: block; height: 100%; background: var(--acento); }
-  .continuar { display: flex; gap: 12px; align-items: center; background: var(--bg-2); border: 1px solid var(--borda); border-radius: var(--raio); padding: 12px; margin-bottom: 14px; width: 100%; text-align: left; }
-  .continuar .capa { width: 56px; flex: none; border-radius: 8px; }
-
-  /* página do título */
-  .cab-titulo { display: flex; gap: 14px; margin-bottom: 14px; }
-  .cab-titulo .capa { width: 110px; flex: none; border-radius: 10px; align-self: flex-start; }
-  .cab-titulo h2 { margin: 0 0 4px; font-size: 1.25rem; line-height: 1.25; }
-  .acoes { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; align-items: center; }
-  .seg { display: inline-flex; background: var(--bg-3); border-radius: 999px; padding: 3px; }
-  .seg button { border: 0; background: none; padding: 6px 12px; border-radius: 999px; font-size: .9rem; }
-  .seg button[aria-pressed=true] { background: var(--acento); color: #1b1300; font-weight: 600; }
-  .btn-fav { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--borda); background: var(--bg-2); border-radius: 999px; padding: 8px 14px; }
-  .btn-fav svg { width: 18px; height: 18px; }
-  .btn-fav[aria-pressed=true] { color: var(--favorito); border-color: var(--favorito); }
-  h3.secao { font-size: .95rem; margin: 18px 0 8px; color: var(--fg-2); font-weight: 600; }
-  .lista { list-style: none; margin: 0; padding: 0; border: 1px solid var(--borda); border-radius: var(--raio); overflow: hidden; background: var(--bg-2); }
-  .lista li { display: flex; align-items: center; }
-  .lista li + li { border-top: 1px solid var(--borda); }
-  .lista .abrir { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; background: none; border: 0; padding: 14px var(--gutter); text-align: left; min-height: 52px; }
-  .lista .t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .lista .lido .t { color: var(--fg-2); }
-  .lista .marca { font-size: .75rem; padding: 2px 8px; border-radius: 999px; background: var(--bg-3); color: var(--fg-2); white-space: nowrap; }
-  .lista .atual .marca { background: var(--acento); color: #1b1300; }
-  .erro { background: #3a1d1d; color: #ffd7d7; border-radius: var(--raio); padding: 12px; margin: 12px 0; }
-  .spinner { width: 28px; height: 28px; border: 3px solid var(--bg-3); border-top-color: var(--acento); border-radius: 50%; animation: gira .8s linear infinite; }
-  @keyframes gira { to { transform: rotate(360deg); } }
-
-  /* leitor */
-  #leitor { position: fixed; inset: 0; background: #000; z-index: 20; display: none; }
-  #leitor.aberto { display: block; }
-  #leitor .barras { position: absolute; left: 0; right: 0; z-index: 3; background: rgba(12,12,15,.92); color: #eee; display: flex; align-items: center; gap: 4px; padding: 8px; transition: transform .2s; }
-  #leitor .sup { top: 0; padding-top: calc(env(safe-area-inset-top) + 8px); }
-  #leitor .inf { bottom: 0; padding-bottom: calc(env(safe-area-inset-bottom) + 8px); justify-content: space-between; }
-  #leitor.oculto .sup { transform: translateY(-110%); }
-  #leitor.oculto .inf { transform: translateY(110%); }
-  #leitor .titulo-cap { flex: 1; min-width: 0; font-size: .95rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  #leitor .contador { font-variant-numeric: tabular-nums; font-size: .9rem; min-width: 74px; text-align: center; }
-  #leitor input[type=range] { flex: 1; accent-color: var(--acento); }
-  #lMarcar[aria-pressed=true] { color: var(--acento); }
-  #rolagem { position: absolute; inset: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; }
-  #rolagem img { display: block; width: 100%; max-width: 900px; margin: 0 auto; min-height: 40vh; background: #111; }
-  #rolagem img[data-ok] { min-height: 0; }
-  #paginado { position: absolute; inset: 0; display: grid; place-items: center; overflow: hidden; touch-action: pan-y pinch-zoom; }
-  #paginado img { max-width: 100%; max-height: 100%; object-fit: contain; user-select: none; -webkit-user-drag: none; background: #fff; }
-  .fim-cap { color: #ddd; text-align: center; padding: 40px var(--gutter) calc(env(safe-area-inset-bottom) + 90px); }
-  .fim-cap .btn { margin-top: 12px; }
-  .carregando-pg { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
-  .aviso { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 80px); transform: translateX(-50%); background: rgba(20,20,24,.95); color: #fff; padding: 10px 16px; border-radius: 999px; font-size: .9rem; z-index: 40; pointer-events: none; }
-  dialog { border: 1px solid var(--borda); border-radius: var(--raio); background: var(--bg-2); color: var(--fg); padding: 18px; width: min(420px, calc(100vw - 32px)); }
-  dialog::backdrop { background: rgba(0,0,0,.6); }
-  dialog label { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--borda); }
-  dialog input[type=text] { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid var(--borda); background: var(--bg); color: var(--fg); }
-</style>
+<link rel="stylesheet" href="estilo.css">
 </head>
 <body>
 <header class="topo">
@@ -121,10 +20,10 @@
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>
   </button>
   <h1 id="titulo">Biblioteca</h1>
-  <button class="icone-btn" id="btnAtualizar" aria-label="Atualizar" hidden>
+  <button class="icone-btn" id="btnAtualizar" aria-label="Atualizar">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>
   </button>
-  <button class="icone-btn" id="btnConfig" aria-label="Configurações">
+  <button class="icone-btn" id="btnConfig" aria-label="Configurações e fontes">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
   </button>
 </header>
@@ -132,603 +31,67 @@
 
 <section id="leitor" aria-label="Leitor">
   <div class="barras sup">
-    <button class="icone-btn" id="lFechar" aria-label="Fechar leitor"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <button class="icone-btn" id="lFechar" aria-label="Fechar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg></button>
     <div class="titulo-cap" id="lTitulo"></div>
-    <button class="icone-btn" id="lMarcar" aria-label="Marcar esta página" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h12v18l-6-4-6 4z"/></svg></button>
+    <button class="icone-btn" id="lMarcar" aria-label="Marcar esta posição" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h12v18l-6-4-6 4z"/></svg></button>
+    <button class="icone-btn" id="lFonte" aria-label="Tamanho da letra" hidden><span style="font-weight:700">Aa</span></button>
     <button class="icone-btn" id="lModo" aria-label="Trocar modo de leitura"></button>
   </div>
   <div id="rolagem" hidden></div>
   <div id="paginado" hidden><img id="pgImg" alt=""><div class="carregando-pg" id="pgCarregando"><div class="spinner"></div></div></div>
+  <div id="epub" hidden></div>
+  <article id="texto" hidden></article>
+  <div id="midia" hidden></div>
   <div class="barras inf">
-    <button class="icone-btn" id="lAnt" aria-label="Capítulo anterior"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 17l-5-5 5-5M18 17l-5-5 5-5"/></svg></button>
-    <input type="range" id="lSlider" min="1" value="1" aria-label="Página">
-    <span class="contador" id="lContador">1 / 1</span>
-    <button class="icone-btn" id="lProx" aria-label="Próximo capítulo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 17l5-5-5-5M6 17l5-5-5-5"/></svg></button>
+    <button class="icone-btn" id="lAnt" aria-label="Anterior"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 17l-5-5 5-5M18 17l-5-5 5-5"/></svg></button>
+    <input type="range" id="lSlider" min="1" value="1" aria-label="Posição">
+    <span class="contador" id="lContador"></span>
+    <button class="icone-btn" id="lProx" aria-label="Próximo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 17l5-5-5-5M6 17l5-5-5-5"/></svg></button>
   </div>
 </section>
 
 <dialog id="dlgConfig">
-  <h3 style="margin-top:0">Configurações</h3>
-  <label>Modo de leitura
+  <h3 style="margin-top:0">Fontes da biblioteca</h3>
+  <ul class="lista" id="cfgFontes"></ul>
+  <div class="acoes">
+    <button class="btn sec" id="cfgAddDrive">+ Pasta do Google Drive</button>
+    <button class="btn sec" id="cfgAddLocal">+ Pasta deste aparelho</button>
+  </div>
+  <p class="muted" id="cfgLocalAviso" style="font-size:.8rem" hidden></p>
+  <h3>Leitura</h3>
+  <label>Imagens
     <span class="seg" id="segModo"><button data-v="rolagem">Rolagem</button><button data-v="pagina">Página</button></span>
   </label>
-  <label>Direção (modo página)
+  <label>Direção
     <span class="seg" id="segDir"><button data-v="rtl">Japonesa ←</button><button data-v="ltr">Ocidental →</button></span>
+  </label>
+  <label>EPUB
+    <span class="seg" id="segEpub"><button data-v="paginated">Páginas</button><button data-v="scrolled-doc">Rolagem</button></span>
   </label>
   <label>Tema
     <span class="seg" id="segTema"><button data-v="auto">Auto</button><button data-v="dark">Escuro</button><button data-v="light">Claro</button></span>
   </label>
-  <div style="padding:10px 0">
-    <div class="muted" style="font-size:.85rem;margin-bottom:6px">Pasta da biblioteca no Drive (ID ou link)</div>
-    <input type="text" id="cfgPasta" placeholder="Vazio = pasta “Mangás” na raiz do Drive">
-  </div>
   <div class="acoes" style="justify-content:space-between">
-    <button class="btn sec" id="cfgSair">Sair da conta</button>
+    <button class="btn sec" id="cfgSair">Sair da conta Google</button>
     <button class="btn" id="cfgOk">Fechar</button>
   </div>
 </dialog>
 
-<script>
-'use strict';
-// ====================== configuração ======================
-const CLIENT_ID = '107559956738-fa5bms1qaoicgd8fojm9bsk09p0igute.apps.googleusercontent.com'; // projeto Google "leitor-mangas"
-const ESCOPOS = 'https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/drive.file';
-const NOME_PASTA = 'Mangás';
-const ARQ_PROGRESSO = 'progresso-leitor.json';
-const API = 'https://www.googleapis.com/drive/v3';
-const PASTA_MIME = 'application/vnd.google-apps.folder';
-const PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
-const IMG = /\.(jpe?g|png|webp|avif|gif)$/i;
-const ZIP = /\.(cbz|zip)$/i;
-const PDF = /\.pdf$/i;
-const EXT = /\.(pdf|cbz|zip)$/i;
-const CATEGORIAS = { manga: 'Mangá', novel: 'Novel', livro: 'Livro' };
-const natural = (a, b) => a.localeCompare(b, 'pt-BR', { numeric: true, sensitivity: 'base' });
-const semAcento = s => (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-const $ = s => document.querySelector(s);
-const ICONE_ESTRELA = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>';
-const ICONE_ESTRELA_VAZIA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>';
+<dialog id="dlgDrive">
+  <h3 style="margin-top:0">Escolher pasta do Drive</h3>
+  <div class="trilha" id="drvTrilha"></div>
+  <ul class="lista rolavel" id="drvLista"></ul>
+  <div class="acoes" style="justify-content:space-between">
+    <button class="btn sec" id="drvCancelar">Cancelar</button>
+    <button class="btn" id="drvUsar">Usar esta pasta</button>
+  </div>
+</dialog>
 
-const ls = {
-  get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } },
-  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
-  del(k) { try { localStorage.removeItem(k); } catch {} },
-};
-const pref = Object.assign({ modo: 'rolagem', dir: 'rtl', tema: 'auto', pasta: '', filtro: 'todos' }, ls.get('pref', {}));
-const salvarPref = () => ls.set('pref', pref);
-function aplicarTema() { if (pref.tema === 'auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.dataset.theme = pref.tema; }
-aplicarTema();
-function aviso(msg) { const a = document.createElement('div'); a.className = 'aviso'; a.textContent = msg; document.body.append(a); setTimeout(() => a.remove(), 1800); }
+<input type="file" id="inpPasta" webkitdirectory multiple hidden>
 
-// ====================== login Google ======================
-let token = ls.get('token', null);
-const tokenValido = () => token && token.expira > Date.now() + 60000;
-function pedirToken(silencioso) {
-  return new Promise((ok, falha) => {
-    if (!window.google || !google.accounts) return falha(new Error('Google ainda carregando'));
-    google.accounts.oauth2.initTokenClient({
-      client_id: CLIENT_ID, scope: ESCOPOS,
-      callback: r => {
-        if (r.error) return falha(new Error(r.error));
-        token = { valor: r.access_token, expira: Date.now() + (Number(r.expires_in) || 3600) * 1000 };
-        ls.set('token', token); ok();
-      },
-      error_callback: e => falha(new Error(e.type || 'login cancelado')),
-    }).requestAccessToken({ prompt: silencioso ? '' : 'consent' });
-  });
-}
-async function driveFetch(url, opcoes = {}) {
-  if (!tokenValido()) throw Object.assign(new Error('login'), { login: true });
-  const r = await fetch(url, { ...opcoes, headers: { ...(opcoes.headers || {}), Authorization: 'Bearer ' + token.valor } });
-  if (r.status === 401) { token = null; ls.del('token'); throw Object.assign(new Error('login'), { login: true }); }
-  if (!r.ok) throw new Error(`Drive respondeu ${r.status}`);
-  return r;
-}
-async function listar(pastaId) {
-  const itens = []; let pagina = '';
-  do {
-    const q = encodeURIComponent(`'${pastaId}' in parents and trashed = false`);
-    const j = await (await driveFetch(`${API}/files?q=${q}&fields=nextPageToken,files(id,name,mimeType,size,modifiedTime)&pageSize=1000&orderBy=name${pagina ? '&pageToken=' + pagina : ''}`)).json();
-    itens.push(...j.files); pagina = j.nextPageToken || '';
-  } while (pagina);
-  return itens;
-}
-const baixarBlob = id => driveFetch(`${API}/files/${id}?alt=media`).then(r => r.blob());
-
-// ====================== PDF (pdf.js carregado só quando precisa) ======================
-let pdfjsPronto = null;
-function carregarPdfjs() {
-  return pdfjsPronto || (pdfjsPronto = new Promise((ok, falha) => {
-    const s = document.createElement('script');
-    s.src = PDFJS + 'pdf.min.js';
-    s.onload = () => { pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS + 'pdf.worker.min.js'; ok(pdfjsLib); };
-    s.onerror = () => { pdfjsPronto = null; falha(new Error('Não consegui carregar o leitor de PDF')); };
-    document.head.append(s);
-  }));
-}
-const pdfAbertos = new Map(); // id do arquivo -> Promise<PDFDocumentProxy> (o último aberto fica em memória)
-async function abrirPdf(id) {
-  if (pdfAbertos.has(id)) return pdfAbertos.get(id);
-  for (const [k, p] of pdfAbertos) { p.then(d => d.destroy()).catch(() => {}); pdfAbertos.delete(k); }
-  const lib = await carregarPdfjs();
-  if (!tokenValido()) throw Object.assign(new Error('login'), { login: true });
-  // por URL com cabeçalho: o pdf.js usa pedidos parciais (Range) quando o Drive permite, sem baixar o livro inteiro
-  const p = lib.getDocument({ url: `${API}/files/${id}?alt=media`, httpHeaders: { Authorization: 'Bearer ' + token.valor }, disableAutoFetch: true, rangeChunkSize: 262144 }).promise;
-  pdfAbertos.set(id, p);
-  p.catch(() => pdfAbertos.delete(id));
-  return p;
-}
-async function renderizarPdf(doc, num, largura) {
-  const pg = await doc.getPage(num);
-  const vp1 = pg.getViewport({ scale: 1 });
-  const escala = Math.min(3, largura / vp1.width);
-  const vp = pg.getViewport({ scale: escala });
-  const c = document.createElement('canvas'); c.width = Math.ceil(vp.width); c.height = Math.ceil(vp.height);
-  const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
-  await pg.render({ canvasContext: ctx, viewport: vp }).promise;
-  pg.cleanup();
-  return new Promise(ok => c.toBlob(ok, 'image/jpeg', .9));
-}
-
-// ====================== cache de capas (IndexedDB) ======================
-const idb = (() => {
-  let db = null;
-  const abrir = () => db || (db = new Promise(ok => {
-    try { const r = indexedDB.open('leitor-mangas', 1); r.onupgradeneeded = () => r.result.createObjectStore('capas'); r.onsuccess = () => ok(r.result); r.onerror = () => ok(null); } catch { ok(null); }
-  }));
-  return {
-    async get(k) { const d = await abrir(); if (!d) return null; return new Promise(ok => { try { const t = d.transaction('capas').objectStore('capas').get(k); t.onsuccess = () => ok(t.result || null); t.onerror = () => ok(null); } catch { ok(null); } }); },
-    async set(k, v) { const d = await abrir(); if (!d) return; try { d.transaction('capas', 'readwrite').objectStore('capas').put(v, k); } catch {} },
-  };
-})();
-
-// ====================== biblioteca ======================
-let pastaRaiz = null;
-const cacheItens = new Map();
-const listarCache = async (id, forcar) => { if (forcar || !cacheItens.has(id)) cacheItens.set(id, await listar(id)); return cacheItens.get(id); };
-const tipoArquivo = nome => PDF.test(nome) ? 'pdf' : ZIP.test(nome) ? 'zip' : null;
-
-async function acharPastaRaiz() {
-  if (pref.pasta) { const m = pref.pasta.match(/[-\w]{25,}/); if (m) return m[0]; }
-  const q = encodeURIComponent(`name = '${NOME_PASTA}' and mimeType = '${PASTA_MIME}' and 'root' in parents and trashed = false`);
-  const j = await (await driveFetch(`${API}/files?q=${q}&fields=files(id,name)`)).json();
-  if (!j.files.length) throw new Error(`Não achei a pasta “${NOME_PASTA}” na raiz do seu Drive.`);
-  return j.files[0].id;
-}
-// título = pasta (com capítulos dentro) ou um arquivo solto (.pdf/.cbz/.zip) na raiz
-async function titulos(forcar) {
-  return (await listarCache(pastaRaiz, forcar))
-    .filter(f => f.name !== ARQ_PROGRESSO && (f.mimeType === PASTA_MIME || tipoArquivo(f.name)))
-    .map(f => f.mimeType === PASTA_MIME ? { id: f.id, nome: f.name, pasta: true } : { id: f.id, nome: f.name.replace(EXT, ''), pasta: false, arq: f })
-    .sort((a, b) => natural(a.nome, b.nome));
-}
-async function titulo(id) { const t = (await titulos()).find(x => x.id === id); if (!t) throw new Error('Título não encontrado.'); return t; }
-async function capitulos(t, forcar) {
-  if (!t.pasta) return [{ id: t.id, nome: t.nome, tipo: tipoArquivo(t.arq.name), mod: t.arq.modifiedTime }];
-  return (await listarCache(t.id, forcar))
-    .filter(f => f.mimeType === PASTA_MIME || tipoArquivo(f.name))
-    .map(f => ({ id: f.id, nome: f.mimeType === PASTA_MIME ? f.name : f.name.replace(EXT, ''), tipo: f.mimeType === PASTA_MIME ? 'pasta' : tipoArquivo(f.name), mod: f.modifiedTime }))
-    .sort((a, b) => natural(a.nome, b.nome));
-}
-const urlsCriadas = [];
-const registrar = u => { urlsCriadas.push(u); return u; };
-function liberarUrls() { while (urlsCriadas.length) URL.revokeObjectURL(urlsCriadas.pop()); }
-// páginas: [{ carregar: () => Promise<objectURL> }]
-async function paginas(cap) {
-  const preguicoso = fn => { let p = null; return { carregar: () => p || (p = fn().then(b => registrar(URL.createObjectURL(b))).catch(e => { p = null; throw e; })) }; };
-  if (cap.tipo === 'pasta') {
-    const imgs = (await listarCache(cap.id)).filter(f => IMG.test(f.name)).sort((a, b) => natural(a.name, b.name));
-    return imgs.map(f => preguicoso(() => baixarBlob(f.id)));
-  }
-  if (cap.tipo === 'zip') {
-    const zip = await JSZip.loadAsync(await baixarBlob(cap.id));
-    const nomes = Object.keys(zip.files).filter(n => IMG.test(n) && !zip.files[n].dir && !n.startsWith('__MACOSX')).sort(natural);
-    return nomes.map(n => preguicoso(() => zip.files[n].async('blob')));
-  }
-  const doc = await abrirPdf(cap.id);
-  const largura = Math.min(Math.max(innerWidth, 360), 1000) * Math.min(devicePixelRatio || 1, 2.5);
-  return Array.from({ length: doc.numPages }, (_, i) => preguicoso(() => renderizarPdf(doc, i + 1, largura)));
-}
-async function capaDe(id) {
-  const t = await titulo(id);
-  const caps = await capitulos(t);
-  if (!caps.length) return null;
-  const chave = id + '|' + caps[0].id + '|' + caps[0].mod;
-  const salva = await idb.get(chave);
-  if (salva) return URL.createObjectURL(salva);
-  let blob = null;
-  if (caps[0].tipo === 'zip') {
-    const zip = await JSZip.loadAsync(await baixarBlob(caps[0].id));
-    const n = Object.keys(zip.files).filter(n => IMG.test(n) && !n.startsWith('__MACOSX')).sort(natural)[0];
-    if (n) blob = await zip.files[n].async('blob');
-  } else if (caps[0].tipo === 'pdf') {
-    const lib = await carregarPdfjs();
-    const doc = await lib.getDocument({ url: `${API}/files/${caps[0].id}?alt=media`, httpHeaders: { Authorization: 'Bearer ' + token.valor }, disableAutoFetch: true, rangeChunkSize: 262144 }).promise;
-    try { blob = await renderizarPdf(doc, 1, 360); } finally { doc.destroy(); }
-  } else {
-    const img = (await listarCache(caps[0].id)).filter(f => IMG.test(f.name)).sort((a, b) => natural(a.name, b.name))[0];
-    if (img) blob = await baixarBlob(img.id);
-  }
-  if (!blob) return null;
-  blob = await reduzir(blob, 360);
-  idb.set(chave, blob);
-  return URL.createObjectURL(blob);
-}
-async function reduzir(blob, largura) {
-  try {
-    const bmp = await createImageBitmap(blob);
-    const esc = Math.min(1, largura / bmp.width);
-    const c = document.createElement('canvas'); c.width = Math.round(bmp.width * esc); c.height = Math.round(bmp.height * esc);
-    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
-    return await new Promise(ok => c.toBlob(b => ok(b || blob), 'image/jpeg', .82));
-  } catch { return blob; }
-}
-
-// ====================== estado: progresso, categoria, favorito, marcadores ======================
-// progresso[idTitulo] = { nome, capitulo, capNome, pagina, total, leitura, lidos[], categoria, favorito, marcadores[], atualizado }
-let progresso = ls.get('progresso', {});
-let progressoArqId = null, salvarTimer = null;
-const est = id => (progresso[id] = progresso[id] || { lidos: [], marcadores: [] });
-async function carregarProgresso() {
-  try {
-    const q = encodeURIComponent(`name = '${ARQ_PROGRESSO}' and '${pastaRaiz}' in parents and trashed = false`);
-    const j = await (await driveFetch(`${API}/files?q=${q}&fields=files(id)`)).json();
-    if (j.files.length) { progressoArqId = j.files[0].id; mesclar(await (await driveFetch(`${API}/files/${progressoArqId}?alt=media`)).json()); }
-  } catch (e) { if (e.login) throw e; }
-}
-function mesclar(remoto) {
-  for (const [id, r] of Object.entries(remoto || {})) {
-    const l = progresso[id];
-    const lidos = [...new Set([...(l && l.lidos || []), ...(r.lidos || [])])];
-    const base = (!l || (r.atualizado || 0) > (l.atualizado || 0)) ? r : l;
-    progresso[id] = { ...base, lidos, marcadores: base.marcadores || [] };
-  }
-  ls.set('progresso', progresso);
-}
-function mudou() { ls.set('progresso', progresso); clearTimeout(salvarTimer); salvarTimer = setTimeout(salvarProgresso, 2500); }
-function registrarLeitura(t, cap, pagina, total) {
-  const p = est(t.id);
-  Object.assign(p, { nome: t.nome, capitulo: cap.id, capNome: cap.nome, pagina, total, leitura: Date.now(), atualizado: Date.now() });
-  if (total && pagina >= total - 1 && !p.lidos.includes(cap.id)) p.lidos.push(cap.id);
-  mudou();
-}
-async function salvarProgresso() {
-  clearTimeout(salvarTimer);
-  if (!tokenValido() || !pastaRaiz) return;
-  try {
-    if (progressoArqId) { try { mesclar(await (await driveFetch(`${API}/files/${progressoArqId}?alt=media`)).json()); } catch {} }
-    const corpo = JSON.stringify(progresso);
-    if (progressoArqId) {
-      await driveFetch(`https://www.googleapis.com/upload/drive/v3/files/${progressoArqId}?uploadType=media`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: corpo });
-    } else {
-      const fr = 'xx' + Math.random().toString(36).slice(2);
-      const meta = JSON.stringify({ name: ARQ_PROGRESSO, parents: [pastaRaiz], mimeType: 'application/json' });
-      const body = `--${fr}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${meta}\r\n--${fr}\r\nContent-Type: application/json\r\n\r\n${corpo}\r\n--${fr}--`;
-      progressoArqId = (await (await driveFetch(`https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id`, { method: 'POST', headers: { 'Content-Type': 'multipart/related; boundary=' + fr }, body })).json()).id;
-    }
-  } catch (e) { console.warn('progresso não salvo no Drive', e); }
-}
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') salvarProgresso(); });
-
-// categoria: a escolhida pelo usuário; senão, automática pelo conteúdo (PDF -> livro; resto -> mangá)
-const catCache = new Map();
-async function categoriaDe(t) {
-  const p = progresso[t.id];
-  if (p && p.categoria) return p.categoria;
-  if (catCache.has(t.id)) return catCache.get(t.id);
-  let c = 'manga';
-  if (!t.pasta) c = tipoArquivo(t.arq.name) === 'pdf' ? 'livro' : 'manga';
-  else { try { const caps = await capitulos(t); if (caps.length && caps.every(x => x.tipo === 'pdf')) c = 'livro'; } catch {} }
-  catCache.set(t.id, c);
-  return c;
-}
-function definirCategoria(t, c) { const p = est(t.id); p.nome = t.nome; p.categoria = c; p.atualizado = Date.now(); mudou(); }
-function alternarFavorito(t) { const p = est(t.id); p.nome = t.nome; p.favorito = !p.favorito; p.atualizado = Date.now(); mudou(); return p.favorito; }
-function alternarMarcador(t, cap, pagina) {
-  const p = est(t.id); p.marcadores = p.marcadores || [];
-  const i = p.marcadores.findIndex(m => m.cap === cap.id && m.pagina === pagina);
-  if (i >= 0) p.marcadores.splice(i, 1); else p.marcadores.push({ cap: cap.id, capNome: cap.nome, pagina, criado: Date.now() });
-  p.nome = t.nome; p.atualizado = Date.now(); mudou();
-  return i < 0;
-}
-const temMarcador = (id, capId, pagina) => !!(progresso[id] && (progresso[id].marcadores || []).some(m => m.cap === capId && m.pagina === pagina));
-
-// ====================== telas ======================
-const conteudo = $('#conteudo');
-function topo(titulo, voltar) { $('#titulo').textContent = titulo; $('#voltar').hidden = !voltar; $('#btnAtualizar').hidden = !tokenValido(); }
-function carregando(msg) { conteudo.innerHTML = `<div class="centro"><div><div class="spinner" style="margin:0 auto 12px"></div><div class="muted">${msg || 'Carregando…'}</div></div></div>`; }
-function el(tag, attrs = {}, ...filhos) {
-  const e = document.createElement(tag);
-  for (const [k, v] of Object.entries(attrs)) {
-    if (k === 'class') e.className = v; else if (k === 'html') e.innerHTML = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (v != null && v !== false) e.setAttribute(k, v);
-  }
-  for (const f of filhos) if (f != null) e.append(f);
-  return e;
-}
-// "Cap. 10 · pág. 7 de 24"; num título de arquivo único (PDF/CBZ solto) o capítulo é o próprio título, então só a página
-const textoProgresso = p => {
-  if (!p || !p.capNome) return null;
-  const pag = p.total ? `pág. ${(p.pagina || 0) + 1} de ${p.total}` : '';
-  if (p.capNome === p.nome) return pag || null;
-  return pag ? `${p.capNome} · ${pag}` : p.capNome;
-};
-function telaLogin(msg) {
-  topo('Biblioteca');
-  conteudo.replaceChildren(el('div', { class: 'centro' }, el('div', {},
-    el('div', { style: 'font-size:3rem' }, '📚'),
-    el('h2', {}, 'Sua biblioteca'),
-    el('p', { class: 'muted' }, msg || 'Entre com a conta Google onde está a pasta “Mangás”.'),
-    el('button', { class: 'btn', onclick: async e => { e.target.disabled = true; try { await pedirToken(false); rotear(); } catch (err) { telaLogin('Não foi possível entrar: ' + err.message); } } }, 'Entrar com Google'))));
-}
-function telaErro(e) {
-  if (e && e.login) return telaLogin('Sua sessão expirou. Entre de novo para continuar.');
-  conteudo.replaceChildren(el('div', { class: 'erro' }, String(e && e.message || e)), el('button', { class: 'btn sec', onclick: () => rotear(true) }, 'Tentar de novo'));
-}
-function observarCapas(raiz) {
-  const io = new IntersectionObserver(ents => ents.forEach(async en => {
-    if (!en.isIntersecting) return; io.unobserve(en.target);
-    try { const u = await capaDe(en.target.dataset.id); if (u) en.target.replaceChildren(el('img', { src: u, alt: '' })); } catch {}
-  }), { rootMargin: '300px' });
-  raiz.querySelectorAll('.capa[data-id]').forEach(c => io.observe(c));
-}
-
-let buscaTexto = '';
-async function telaBiblioteca(forcar) {
-  topo('Biblioteca');
-  carregando();
-  if (forcar) { cacheItens.clear(); catCache.clear(); }
-  const lista = await titulos(forcar);
-  const cats = new Map(await Promise.all(lista.map(async t => [t.id, await categoriaDe(t)])));
-  const frag = document.createDocumentFragment();
-
-  const quando = p => p.leitura || p.atualizado || 0; // progresso antigo não tem "leitura"
-  const recente = lista.map(t => [t, progresso[t.id]]).filter(([, p]) => p && p.capitulo).sort((a, b) => quando(b[1]) - quando(a[1]))[0];
-  if (recente) {
-    const [t, p] = recente;
-    frag.append(el('button', { class: 'continuar', onclick: () => abrir(t.id, p.capitulo, p.pagina) },
-      el('div', { class: 'capa', 'data-id': t.id }),
-      el('div', { style: 'min-width:0' }, el('div', { class: 'muted', style: 'font-size:.8rem' }, 'Continuar lendo'), el('div', { style: 'font-weight:600' }, t.nome), el('div', { class: 'muted', style: 'font-size:.85rem' }, textoProgresso(p)))));
-  }
-
-  const busca = el('input', { type: 'search', placeholder: 'Pesquisar pelo nome', value: buscaTexto, 'aria-label': 'Pesquisar pelo nome', enterkeyhint: 'search' });
-  frag.append(el('div', { class: 'busca' }, el('span', { html: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>' }), busca));
-  const filtros = [['todos', 'Todos'], ['manga', 'Mangás'], ['novel', 'Novels'], ['livro', 'Livros'], ['favoritos', '★ Favoritos']];
-  const chips = el('div', { class: 'chips', role: 'toolbar', 'aria-label': 'Filtrar' }, ...filtros.map(([v, rot]) => el('button', { class: 'chip', 'data-v': v, 'aria-pressed': String(pref.filtro === v) }, rot)));
-  frag.append(chips);
-
-  const grade = el('div', { class: 'grade' });
-  const vazio = el('div', { class: 'centro', hidden: true }, el('p', { class: 'muted' }, ''));
-  const cards = lista.map(t => {
-    const p = progresso[t.id];
-    const fav = el('button', { class: 'fav-btn', 'aria-label': 'Favorito', 'aria-pressed': String(!!(p && p.favorito)), html: p && p.favorito ? ICONE_ESTRELA : ICONE_ESTRELA_VAZIA,
-      onclick: e => { e.stopPropagation(); const f = alternarFavorito(t); e.currentTarget.setAttribute('aria-pressed', String(f)); e.currentTarget.innerHTML = f ? ICONE_ESTRELA : ICONE_ESTRELA_VAZIA; aviso(f ? 'Adicionado aos favoritos' : 'Removido dos favoritos'); if (pref.filtro === 'favoritos') aplicar(); } });
-    const card = el('div', { class: 'card', role: 'link', tabindex: '0', onclick: () => { location.hash = '#/t/' + t.id; }, onkeydown: e => { if (e.key === 'Enter') location.hash = '#/t/' + t.id; } },
-      el('div', { class: 'capa', 'data-id': t.id }, el('span', { class: 'muted', style: 'font-size:2rem' }, cats.get(t.id) === 'livro' ? '📕' : '📖')),
-      el('span', { class: 'cat' }, CATEGORIAS[cats.get(t.id)]),
-      fav,
-      p && p.total ? el('div', { class: 'barra' }, el('i', { style: `width:${Math.min(100, ((p.pagina + 1) / p.total) * 100)}%` })) : null,
-      el('div', { class: 'info' }, el('div', { class: 'nome' }, t.nome), el('div', { class: 'sub' }, textoProgresso(p) || 'Não iniciado')));
-    card._t = t;
-    return card;
-  });
-  grade.append(...cards);
-  frag.append(grade, vazio);
-
-  function aplicar() {
-    const q = semAcento(buscaTexto.trim());
-    let n = 0;
-    for (const c of cards) {
-      const t = c._t, p = progresso[t.id] || {};
-      const okBusca = !q || semAcento(t.nome).includes(q);
-      const okFiltro = pref.filtro === 'todos' || (pref.filtro === 'favoritos' ? !!p.favorito : cats.get(t.id) === pref.filtro);
-      c.hidden = !(okBusca && okFiltro); if (!c.hidden) n++;
-    }
-    vazio.hidden = n > 0;
-    vazio.firstChild.textContent = !lista.length ? 'A pasta está vazia. Crie uma pasta por título dentro de “Mangás” (com subpastas, .cbz ou .pdf), ou solte um .pdf/.cbz direto nela.'
-      : pref.filtro === 'favoritos' && !q ? 'Nenhum favorito ainda. Toque na ☆ de um título para favoritar.' : 'Nada encontrado.';
-    chips.querySelectorAll('.chip').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === pref.filtro)));
-  }
-  busca.addEventListener('input', () => { buscaTexto = busca.value; aplicar(); });
-  chips.addEventListener('click', e => { const v = e.target.closest('.chip') && e.target.closest('.chip').dataset.v; if (v) { pref.filtro = v; salvarPref(); aplicar(); } });
-  aplicar();
-  conteudo.replaceChildren(frag);
-  observarCapas(conteudo);
-}
-
-async function telaTitulo(id, forcar) {
-  carregando();
-  const t = await titulo(id);
-  topo(t.nome, true);
-  const caps = await capitulos(t, forcar);
-  const p = progresso[id] || { lidos: [], marcadores: [] };
-  const lidos = new Set(p.lidos || []);
-  const atualIdx = caps.findIndex(c => c.id === p.capitulo);
-  const proximo = atualIdx >= 0 ? (lidos.has(p.capitulo) && caps[atualIdx + 1] ? caps[atualIdx + 1] : caps[atualIdx]) : caps[0];
-  const cat = await categoriaDe(t);
-
-  const segCat = el('span', { class: 'seg', role: 'group', 'aria-label': 'Categoria' }, ...Object.entries(CATEGORIAS).map(([v, rot]) => el('button', { 'data-v': v, 'aria-pressed': String(cat === v) }, rot)));
-  segCat.addEventListener('click', e => { const v = e.target.dataset.v; if (!v) return; definirCategoria(t, v); catCache.set(t.id, v); segCat.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === v))); aviso(`Categoria: ${CATEGORIAS[v]}`); });
-  const fav = el('button', { class: 'btn-fav', 'aria-pressed': String(!!p.favorito), html: (p.favorito ? ICONE_ESTRELA : ICONE_ESTRELA_VAZIA) + '<span>Favorito</span>' });
-  fav.onclick = () => { const f = alternarFavorito(t); fav.setAttribute('aria-pressed', String(f)); fav.innerHTML = (f ? ICONE_ESTRELA : ICONE_ESTRELA_VAZIA) + '<span>Favorito</span>'; };
-
-  const umArquivo = !t.pasta;
-  const cab = el('div', { class: 'cab-titulo' },
-    el('div', { class: 'capa', 'data-id': id }),
-    el('div', { style: 'min-width:0' },
-      el('h2', {}, t.nome),
-      el('div', { class: 'muted', style: 'font-size:.9rem' }, umArquivo ? (textoProgresso(p) || (caps[0].tipo === 'pdf' ? 'PDF' : 'Arquivo')) : `${caps.length} ${cat === 'manga' ? 'capítulos' : 'volumes'} · ${caps.filter(c => lidos.has(c.id)).length} lidos`),
-      el('div', { class: 'acoes' }, proximo ? el('button', { class: 'btn', onclick: () => abrir(id, proximo.id, proximo.id === p.capitulo && !lidos.has(proximo.id) ? p.pagina : 0) }, atualIdx >= 0 ? 'Continuar' : 'Começar a ler') : null, fav),
-      el('div', { class: 'acoes' }, segCat)));
-
-  const partes = [cab];
-  const marcadores = (p.marcadores || []).filter(m => caps.some(c => c.id === m.cap)).sort((a, b) => caps.findIndex(c => c.id === a.cap) - caps.findIndex(c => c.id === b.cap) || a.pagina - b.pagina);
-  if (marcadores.length) {
-    partes.push(el('h3', { class: 'secao' }, `🔖 Marcadores (${marcadores.length})`));
-    const ulm = el('ul', { class: 'lista' });
-    for (const m of marcadores) {
-      const li = el('li', {},
-        el('button', { class: 'abrir', onclick: () => abrir(id, m.cap, m.pagina) }, el('span', { class: 't' }, umArquivo ? `Página ${m.pagina + 1}` : `${m.capNome} · página ${m.pagina + 1}`)),
-        el('button', { class: 'icone-btn', 'aria-label': 'Remover marcador', html: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg>',
-          onclick: () => { alternarMarcador(t, { id: m.cap, nome: m.capNome }, m.pagina); li.remove(); aviso('Marcador removido'); } }));
-      ulm.append(li);
-    }
-    partes.push(ulm);
-  }
-  if (!umArquivo) {
-    partes.push(el('h3', { class: 'secao' }, cat === 'manga' ? 'Capítulos' : 'Volumes'));
-    const ul = el('ul', { class: 'lista' });
-    caps.forEach(c => ul.append(el('li', { class: (lidos.has(c.id) ? 'lido ' : '') + (c.id === p.capitulo ? 'atual' : '') },
-      el('button', { class: 'abrir', onclick: () => abrir(id, c.id, c.id === p.capitulo && !lidos.has(c.id) ? p.pagina : 0) },
-        el('span', { class: 't' }, c.nome),
-        c.tipo === 'pdf' ? el('span', { class: 'marca' }, 'PDF') : null,
-        c.id === p.capitulo ? el('span', { class: 'marca' }, `pág. ${(p.pagina || 0) + 1}`) : lidos.has(c.id) ? el('span', { class: 'marca' }, '✓ lido') : null))));
-    partes.push(ul);
-  }
-  conteudo.replaceChildren(...partes);
-  observarCapas(conteudo);
-  const atualEl = conteudo.querySelector('.lista .atual'); if (atualEl) atualEl.scrollIntoView({ block: 'center' });
-}
-
-// ====================== leitor ======================
-const L = { t: null, caps: [], idx: 0, pgs: [], pag: 0, io: null, ioVis: null };
-const leitor = $('#leitor'), rolagem = $('#rolagem'), paginado = $('#paginado'), pgImg = $('#pgImg');
-function abrir(id, capId, pagina = 0) { location.hash = `#/l/${id}/${capId}/${pagina || 0}`; }
-async function telaLeitor(id, capId, pagina) {
-  L.t = await titulo(id);
-  L.caps = await capitulos(L.t);
-  L.idx = Math.max(0, L.caps.findIndex(c => c.id === capId));
-  leitor.classList.add('aberto'); document.body.style.overflow = 'hidden';
-  await carregarCapitulo(Number(pagina) || 0);
-}
-async function carregarCapitulo(pagina) {
-  liberarUrls();
-  const cap = L.caps[L.idx];
-  $('#lTitulo').textContent = L.t.pasta ? `${L.t.nome} · ${cap.nome}` : L.t.nome;
-  rolagem.replaceChildren(el('div', { class: 'centro' }, el('div', { class: 'spinner' })));
-  rolagem.hidden = false; paginado.hidden = true;
-  pgImg.removeAttribute('src'); $('#pgCarregando').hidden = false;
-  try { L.pgs = await paginas(cap); } catch (e) { return telaErroLeitor(e); }
-  if (!L.pgs.length) return telaErroLeitor(new Error('Não encontrei páginas aqui.'));
-  L.pag = Math.min(Math.max(0, pagina), L.pgs.length - 1);
-  $('#lSlider').max = L.pgs.length;
-  $('#lAnt').disabled = L.idx === 0; $('#lProx').disabled = L.idx >= L.caps.length - 1;
-  $('#lAnt').hidden = $('#lProx').hidden = L.caps.length < 2;
-  atualizarModoBtn();
-  if (pref.modo === 'rolagem') { paginado.hidden = true; rolagem.hidden = false; montarRolagem(); } else mostrarPagina(L.pag);
-}
-function telaErroLeitor(e) {
-  if (e && e.login) { fecharLeitor(); return telaLogin('Sua sessão expirou. Entre de novo para continuar.'); }
-  rolagem.hidden = false; paginado.hidden = true;
-  rolagem.replaceChildren(el('div', { class: 'fim-cap' }, el('p', {}, String(e.message || e)), el('button', { class: 'btn', onclick: () => carregarCapitulo(L.pag) }, 'Tentar de novo')));
-}
-function fimDeCapitulo() {
-  const prox = L.caps[L.idx + 1];
-  return el('div', { class: 'fim-cap' },
-    el('div', { class: 'muted' }, L.t.pasta ? `Fim de ${L.caps[L.idx].nome}` : 'Fim'),
-    prox ? el('button', { class: 'btn', onclick: () => irCapitulo(1) }, `Próximo: ${prox.nome}`) : L.caps.length > 1 ? el('p', {}, 'Você chegou ao último disponível.') : null);
-}
-function montarRolagem() {
-  if (L.io) L.io.disconnect(); if (L.ioVis) L.ioVis.disconnect();
-  const imgs = L.pgs.map((p, i) => el('img', { 'data-i': i, alt: `Página ${i + 1}`, decoding: 'async' }));
-  rolagem.replaceChildren(...imgs, fimDeCapitulo());
-  const carregar = i => { const im = imgs[i]; if (!im || im.dataset.req) return; im.dataset.req = 1; L.pgs[i].carregar().then(u => { im.src = u; im.onload = () => im.dataset.ok = 1; }).catch(e => { delete im.dataset.req; if (e.login) telaErroLeitor(e); }); };
-  L.io = new IntersectionObserver(ents => ents.forEach(en => { if (en.isIntersecting) { const i = +en.target.dataset.i; for (let k = i; k < i + 3; k++) carregar(k); } }), { root: rolagem, rootMargin: '150% 0px' });
-  imgs.forEach(im => L.io.observe(im));
-  L.ioVis = new IntersectionObserver(ents => ents.forEach(en => { if (en.isIntersecting) definirPagina(+en.target.dataset.i, false); }), { root: rolagem, rootMargin: '-50% 0px -50% 0px' });
-  imgs.forEach(im => L.ioVis.observe(im));
-  carregar(L.pag);
-  const alvo = L.pag;
-  requestAnimationFrame(() => { if (alvo > 0) { for (let k = 0; k <= alvo; k++) carregar(k); setTimeout(() => imgs[alvo].scrollIntoView(), 500); } else rolagem.scrollTop = 0; });
-  definirPagina(alvo, false);
-}
-function mostrarPagina(i) {
-  if (i >= L.pgs.length) { rolagem.hidden = false; paginado.hidden = true; rolagem.replaceChildren(fimDeCapitulo()); registrarLeitura(L.t, L.caps[L.idx], L.pgs.length - 1, L.pgs.length); return; }
-  rolagem.hidden = true; paginado.hidden = false;
-  L.pag = Math.max(0, i);
-  $('#pgCarregando').hidden = false;
-  L.pgs[L.pag].carregar().then(u => { if (L.pag === i) { pgImg.src = u; $('#pgCarregando').hidden = true; } }).catch(e => telaErroLeitor(e));
-  for (let k = 1; k <= 2; k++) if (L.pgs[L.pag + k]) L.pgs[L.pag + k].carregar().catch(() => {});
-  definirPagina(L.pag, false);
-}
-function definirPagina(i, rolar) {
-  L.pag = i;
-  $('#lContador').textContent = `${i + 1} / ${L.pgs.length}`;
-  $('#lSlider').value = i + 1;
-  $('#lMarcar').setAttribute('aria-pressed', String(temMarcador(L.t.id, L.caps[L.idx].id, i)));
-  history.replaceState(null, '', `#/l/${L.t.id}/${L.caps[L.idx].id}/${i}`);
-  registrarLeitura(L.t, L.caps[L.idx], i, L.pgs.length);
-  if (rolar) { const im = rolagem.querySelector(`img[data-i="${i}"]`); if (im) im.scrollIntoView(); }
-}
-function irCapitulo(delta) { const n = L.idx + delta; if (n < 0 || n >= L.caps.length) return; L.idx = n; carregarCapitulo(0); leitor.classList.remove('oculto'); }
-function passo(delta) { if (pref.modo === 'rolagem') return; const novo = L.pag + delta; if (novo < 0) return L.idx > 0 && irCapitulo(-1); mostrarPagina(novo); }
-function fecharLeitor() {
-  leitor.classList.remove('aberto', 'oculto'); document.body.style.overflow = '';
-  if (L.io) L.io.disconnect(); if (L.ioVis) L.ioVis.disconnect();
-  liberarUrls(); salvarProgresso();
-}
-function atualizarModoBtn() {
-  $('#lModo').innerHTML = pref.modo === 'rolagem'
-    ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="3" width="14" height="18" rx="2"/></svg>'
-    : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v18M7 8l5-5 5 5M7 16l5 5 5-5"/></svg>';
-  $('#lModo').setAttribute('aria-label', pref.modo === 'rolagem' ? 'Mudar para página a página' : 'Mudar para rolagem');
-}
-$('#lModo').onclick = () => { pref.modo = pref.modo === 'rolagem' ? 'pagina' : 'rolagem'; salvarPref(); const p = L.pag; if (pref.modo === 'rolagem') { paginado.hidden = true; rolagem.hidden = false; L.pag = p; montarRolagem(); } else mostrarPagina(p); atualizarModoBtn(); };
-$('#lMarcar').onclick = () => { const on = alternarMarcador(L.t, L.caps[L.idx], L.pag); $('#lMarcar').setAttribute('aria-pressed', String(on)); aviso(on ? `🔖 Página ${L.pag + 1} marcada` : 'Marcador removido'); };
-$('#lFechar').onclick = () => { location.hash = '#/t/' + L.t.id; };
-$('#lAnt').onclick = () => irCapitulo(-1);
-$('#lProx').onclick = () => irCapitulo(1);
-$('#lSlider').oninput = e => { const i = e.target.value - 1; if (pref.modo === 'rolagem') definirPagina(i, true); else mostrarPagina(i); };
-
-let toqueX = null, toqueY = null, toqueT = 0;
-leitor.addEventListener('touchstart', e => { if (e.touches.length !== 1) { toqueX = null; return; } toqueX = e.touches[0].clientX; toqueY = e.touches[0].clientY; toqueT = Date.now(); }, { passive: true });
-leitor.addEventListener('touchend', e => {
-  if (toqueX == null || pref.modo === 'rolagem' || e.target.closest('.barras, .fim-cap')) return;
-  const dx = e.changedTouches[0].clientX - toqueX, dy = e.changedTouches[0].clientY - toqueY;
-  if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5 && Date.now() - toqueT < 600) {
-    passo((pref.dir === 'rtl' ? dx > 0 : dx < 0) ? 1 : -1); toqueX = null; e.preventDefault();
-  }
-});
-leitor.addEventListener('click', e => {
-  if (e.target.closest('.barras, .fim-cap, button')) return;
-  const x = e.clientX / innerWidth;
-  if (pref.modo === 'pagina' && (x < .3 || x > .7)) {
-    const lado = x < .3 ? 'esq' : 'dir';
-    passo((pref.dir === 'rtl' ? lado === 'esq' : lado === 'dir') ? 1 : -1);
-  } else leitor.classList.toggle('oculto');
-});
-document.addEventListener('keydown', e => {
-  if (!leitor.classList.contains('aberto')) return;
-  if (e.key === 'Escape') return $('#lFechar').click();
-  if (pref.modo !== 'pagina') return;
-  const esq = e.key === 'ArrowLeft', dir = e.key === 'ArrowRight';
-  if (esq || dir) passo((pref.dir === 'rtl' ? esq : dir) ? 1 : -1);
-});
-
-// ====================== configurações ======================
-function marcarSeg(id, v) { document.querySelectorAll(`#${id} button`).forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v)); }
-$('#btnConfig').onclick = () => { marcarSeg('segModo', pref.modo); marcarSeg('segDir', pref.dir); marcarSeg('segTema', pref.tema); $('#cfgPasta').value = pref.pasta; $('#dlgConfig').showModal(); };
-$('#segModo').onclick = e => { const v = e.target.dataset.v; if (v) { pref.modo = v; salvarPref(); marcarSeg('segModo', v); } };
-$('#segDir').onclick = e => { const v = e.target.dataset.v; if (v) { pref.dir = v; salvarPref(); marcarSeg('segDir', v); } };
-$('#segTema').onclick = e => { const v = e.target.dataset.v; if (v) { pref.tema = v; salvarPref(); aplicarTema(); marcarSeg('segTema', v); } };
-$('#cfgOk').onclick = () => { const nova = $('#cfgPasta').value.trim(); $('#dlgConfig').close(); if (nova !== pref.pasta) { pref.pasta = nova; salvarPref(); pastaRaiz = null; cacheItens.clear(); progressoArqId = null; rotear(true); } };
-$('#cfgSair').onclick = () => { try { if (token) google.accounts.oauth2.revoke(token.valor); } catch {} token = null; ls.del('token'); $('#dlgConfig').close(); pastaRaiz = null; cacheItens.clear(); telaLogin(); };
-$('#voltar').onclick = () => { location.hash = '#/'; };
-$('#btnAtualizar').onclick = () => rotear(true);
-
-// ====================== rotas ======================
-async function rotear(forcar) {
-  const partes = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
-  if (partes[0] !== 'l' && leitor.classList.contains('aberto')) fecharLeitor();
-  if (!tokenValido()) return telaLogin();
-  try {
-    if (!pastaRaiz) { carregando('Abrindo sua biblioteca…'); pastaRaiz = await acharPastaRaiz(); await carregarProgresso(); }
-    if (partes[0] === 't' || partes[0] === 'm') return await telaTitulo(partes[1], forcar);
-    if (partes[0] === 'l') return await telaLeitor(partes[1], partes[2], partes[3]);
-    return await telaBiblioteca(forcar);
-  } catch (e) { telaErro(e); }
-}
-window.addEventListener('hashchange', () => rotear());
-window.addEventListener('load', () => rotear());
-</script>
+<script src="js/nucleo.js"></script>
+<script src="js/fontes.js"></script>
+<script src="js/leitor.js"></script>
+<script src="js/telas.js"></script>
 </body>
 </html>
