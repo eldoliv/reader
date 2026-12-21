@@ -1,0 +1,569 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f0f12">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Mangás</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icone.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icone-192.png">
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>
+  :root {
+    --bg: #0f0f12; --bg-2: #18181d; --bg-3: #23232a; --fg: #ececf1; --fg-2: #a1a1ad;
+    --acento: #f2a93b; --ok: #4cc38a; --borda: #2c2c34; --sombra: rgba(0,0,0,.45);
+    --raio: 12px; --gutter: 16px;
+  }
+  @media (prefers-color-scheme: light) {
+    :root:not([data-theme="dark"]) { --bg: #f6f5f2; --bg-2: #ffffff; --bg-3: #ecebe7; --fg: #1b1b1f; --fg-2: #5c5c66; --borda: #dedcd6; --sombra: rgba(0,0,0,.12); }
+  }
+  :root[data-theme="dark"] { --bg: #0f0f12; --bg-2: #18181d; --bg-3: #23232a; --fg: #ececf1; --fg-2: #a1a1ad; --borda: #2c2c34; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  body { min-height: 100dvh; overflow-x: hidden; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  .topo { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 10px; padding: calc(env(safe-area-inset-top) + 10px) var(--gutter) 10px; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--borda); }
+  .topo h1 { font-size: 1.15rem; margin: 0; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .icone-btn { background: none; border: 0; padding: 8px; border-radius: 10px; min-width: 40px; min-height: 40px; display: inline-grid; place-items: center; }
+  .icone-btn:active { background: var(--bg-3); }
+  .icone-btn svg { width: 22px; height: 22px; }
+  main { padding: var(--gutter); padding-bottom: calc(env(safe-area-inset-bottom) + 24px); max-width: 1100px; margin: 0 auto; }
+  .centro { min-height: 70dvh; display: grid; place-items: center; text-align: center; padding: var(--gutter); }
+  .btn { border: 0; background: var(--acento); color: #1b1300; font-weight: 600; padding: 12px 20px; border-radius: 999px; }
+  .btn.sec { background: var(--bg-3); color: var(--fg); }
+  .muted { color: var(--fg-2); }
+  .grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 14px; }
+  .card { background: var(--bg-2); border: 1px solid var(--borda); border-radius: var(--raio); overflow: hidden; text-align: left; padding: 0; }
+  .capa { aspect-ratio: 2 / 3; background: var(--bg-3); display: grid; place-items: center; overflow: hidden; }
+  .capa img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .card .info { padding: 8px 10px 10px; }
+  .card .nome { font-weight: 600; font-size: .95rem; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .card .sub { font-size: .8rem; color: var(--fg-2); margin-top: 2px; }
+  .barra { height: 3px; background: var(--bg-3); }
+  .barra i { display: block; height: 100%; background: var(--acento); }
+  .continuar { display: flex; gap: 12px; align-items: center; background: var(--bg-2); border: 1px solid var(--borda); border-radius: var(--raio); padding: 12px; margin-bottom: 16px; width: 100%; text-align: left; }
+  .continuar .capa { width: 56px; flex: none; border-radius: 8px; }
+  .lista { list-style: none; margin: 0; padding: 0; border: 1px solid var(--borda); border-radius: var(--raio); overflow: hidden; background: var(--bg-2); }
+  .lista li + li { border-top: 1px solid var(--borda); }
+  .lista button { width: 100%; display: flex; align-items: center; gap: 10px; background: none; border: 0; padding: 14px var(--gutter); text-align: left; min-height: 52px; }
+  .lista .t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .lista .lido .t { color: var(--fg-2); }
+  .lista .marca { font-size: .75rem; padding: 2px 8px; border-radius: 999px; background: var(--bg-3); color: var(--fg-2); }
+  .lista .atual .marca { background: var(--acento); color: #1b1300; }
+  .cab-manga { display: flex; gap: 14px; margin-bottom: 16px; align-items: flex-end; }
+  .cab-manga .capa { width: 110px; flex: none; border-radius: 10px; }
+  .cab-manga h2 { margin: 0 0 4px; font-size: 1.3rem; }
+  .acoes { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .erro { background: #3a1d1d; color: #ffd7d7; border-radius: var(--raio); padding: 12px; margin: 12px 0; }
+  .spinner { width: 28px; height: 28px; border: 3px solid var(--bg-3); border-top-color: var(--acento); border-radius: 50%; animation: gira .8s linear infinite; }
+  @keyframes gira { to { transform: rotate(360deg); } }
+
+  /* ---------- leitor ---------- */
+  #leitor { position: fixed; inset: 0; background: #000; z-index: 20; display: none; }
+  #leitor.aberto { display: block; }
+  #leitor .barras { position: absolute; left: 0; right: 0; z-index: 3; background: rgba(12,12,15,.92); color: #eee; display: flex; align-items: center; gap: 6px; padding: 8px 8px; transition: transform .2s; }
+  #leitor .sup { top: 0; padding-top: calc(env(safe-area-inset-top) + 8px); }
+  #leitor .inf { bottom: 0; padding-bottom: calc(env(safe-area-inset-bottom) + 8px); justify-content: space-between; }
+  #leitor.oculto .sup { transform: translateY(-110%); }
+  #leitor.oculto .inf { transform: translateY(110%); }
+  #leitor .titulo-cap { flex: 1; min-width: 0; font-size: .95rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #leitor .contador { font-variant-numeric: tabular-nums; font-size: .9rem; min-width: 70px; text-align: center; }
+  #leitor input[type=range] { flex: 1; accent-color: var(--acento); }
+  #rolagem { position: absolute; inset: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  #rolagem img { display: block; width: 100%; max-width: 900px; margin: 0 auto; min-height: 40vh; background: #111; }
+  #rolagem img[data-ok] { min-height: 0; }
+  #paginado { position: absolute; inset: 0; display: grid; place-items: center; overflow: hidden; touch-action: pan-y pinch-zoom; }
+  #paginado img { max-width: 100%; max-height: 100%; object-fit: contain; user-select: none; -webkit-user-drag: none; }
+  .fim-cap { color: #ddd; text-align: center; padding: 40px var(--gutter) calc(env(safe-area-inset-bottom) + 90px); }
+  .fim-cap .btn { margin-top: 12px; }
+  .carregando-pg { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
+  dialog { border: 1px solid var(--borda); border-radius: var(--raio); background: var(--bg-2); color: var(--fg); padding: 18px; width: min(420px, calc(100vw - 32px)); }
+  dialog::backdrop { background: rgba(0,0,0,.6); }
+  dialog label { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--borda); }
+  dialog input[type=text] { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid var(--borda); background: var(--bg); color: var(--fg); }
+  .seg { display: inline-flex; background: var(--bg-3); border-radius: 999px; padding: 3px; }
+  .seg button { border: 0; background: none; padding: 6px 12px; border-radius: 999px; font-size: .9rem; }
+  .seg button[aria-pressed=true] { background: var(--acento); color: #1b1300; }
+</style>
+</head>
+<body>
+<header class="topo" id="topo">
+  <button class="icone-btn" id="voltar" aria-label="Voltar" hidden>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>
+  </button>
+  <h1 id="titulo">Mangás</h1>
+  <button class="icone-btn" id="btnAtualizar" aria-label="Atualizar" hidden>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>
+  </button>
+  <button class="icone-btn" id="btnConfig" aria-label="Configurações">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+  </button>
+</header>
+<main id="conteudo"></main>
+
+<section id="leitor" aria-label="Leitor">
+  <div class="barras sup">
+    <button class="icone-btn" id="lFechar" aria-label="Fechar leitor"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <div class="titulo-cap" id="lTitulo"></div>
+    <button class="icone-btn" id="lModo" aria-label="Trocar modo de leitura"></button>
+  </div>
+  <div id="rolagem" hidden></div>
+  <div id="paginado" hidden><img id="pgImg" alt=""><div class="carregando-pg" id="pgCarregando"><div class="spinner"></div></div></div>
+  <div class="barras inf">
+    <button class="icone-btn" id="lAnt" aria-label="Capítulo anterior"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 17l-5-5 5-5M18 17l-5-5 5-5"/></svg></button>
+    <input type="range" id="lSlider" min="1" value="1" aria-label="Página">
+    <span class="contador" id="lContador">1 / 1</span>
+    <button class="icone-btn" id="lProx" aria-label="Próximo capítulo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 17l5-5-5-5M6 17l5-5-5-5"/></svg></button>
+  </div>
+</section>
+
+<dialog id="dlgConfig">
+  <h3 style="margin-top:0">Configurações</h3>
+  <label>Modo de leitura
+    <span class="seg" id="segModo"><button data-v="rolagem">Rolagem</button><button data-v="pagina">Página</button></span>
+  </label>
+  <label>Direção (modo página)
+    <span class="seg" id="segDir"><button data-v="rtl">Japonesa ←</button><button data-v="ltr">Ocidental →</button></span>
+  </label>
+  <label>Tema
+    <span class="seg" id="segTema"><button data-v="auto">Auto</button><button data-v="dark">Escuro</button><button data-v="light">Claro</button></span>
+  </label>
+  <div style="padding:10px 0">
+    <div class="muted" style="font-size:.85rem;margin-bottom:6px">Pasta da biblioteca no Drive (ID ou link)</div>
+    <input type="text" id="cfgPasta" placeholder="Vazio = pasta “Mangás” na raiz do Drive">
+  </div>
+  <div class="acoes" style="justify-content:space-between">
+    <button class="btn sec" id="cfgSair">Sair da conta</button>
+    <button class="btn" id="cfgOk">Fechar</button>
+  </div>
+</dialog>
+
+<script>
+'use strict';
+// ====================== configuração ======================
+const CLIENT_ID = '107559956738-fa5bms1qaoicgd8fojm9bsk09p0igute.apps.googleusercontent.com'; // projeto Google "leitor-mangas"
+const ESCOPOS = 'https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/drive.file';
+const NOME_PASTA = 'Mangás';
+const ARQ_PROGRESSO = 'progresso-leitor.json';
+const API = 'https://www.googleapis.com/drive/v3';
+const PASTA_MIME = 'application/vnd.google-apps.folder';
+const IMG = /\.(jpe?g|png|webp|avif|gif)$/i;
+const ZIP = /\.(cbz|zip)$/i;
+const natural = (a, b) => a.localeCompare(b, 'pt-BR', { numeric: true, sensitivity: 'base' });
+const $ = s => document.querySelector(s);
+
+// armazenamento local tolerante a falhas (modo privado etc.)
+const ls = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+  del(k) { try { localStorage.removeItem(k); } catch {} },
+};
+const pref = Object.assign({ modo: 'rolagem', dir: 'rtl', tema: 'auto', pasta: '' }, ls.get('pref', {}));
+const salvarPref = () => ls.set('pref', pref);
+function aplicarTema() { if (pref.tema === 'auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.dataset.theme = pref.tema; }
+aplicarTema();
+
+// ====================== login Google ======================
+let token = ls.get('token', null);
+let clienteToken = null;
+const tokenValido = () => token && token.expira > Date.now() + 60000;
+
+function pedirToken(silencioso) {
+  return new Promise((ok, falha) => {
+    if (!window.google || !google.accounts) return falha(new Error('Google ainda carregando'));
+    clienteToken = google.accounts.oauth2.initTokenClient({
+      client_id: CLIENT_ID, scope: ESCOPOS,
+      callback: r => {
+        if (r.error) return falha(new Error(r.error));
+        token = { valor: r.access_token, expira: Date.now() + (Number(r.expires_in) || 3600) * 1000 };
+        ls.set('token', token); ok();
+      },
+      error_callback: e => falha(new Error(e.type || 'login cancelado')),
+    });
+    clienteToken.requestAccessToken({ prompt: silencioso ? '' : 'consent' });
+  });
+}
+
+async function driveFetch(url, opcoes = {}) {
+  if (!tokenValido()) throw Object.assign(new Error('login'), { login: true });
+  const r = await fetch(url, { ...opcoes, headers: { ...(opcoes.headers || {}), Authorization: 'Bearer ' + token.valor } });
+  if (r.status === 401) { token = null; ls.del('token'); throw Object.assign(new Error('login'), { login: true }); }
+  if (!r.ok) throw new Error(`Drive respondeu ${r.status}`);
+  return r;
+}
+async function listar(pastaId) {
+  const itens = []; let pagina = '';
+  do {
+    const q = encodeURIComponent(`'${pastaId}' in parents and trashed = false`);
+    const r = await driveFetch(`${API}/files?q=${q}&fields=nextPageToken,files(id,name,mimeType,size,modifiedTime)&pageSize=1000&orderBy=name${pagina ? '&pageToken=' + pagina : ''}`);
+    const j = await r.json();
+    itens.push(...j.files); pagina = j.nextPageToken || '';
+  } while (pagina);
+  return itens;
+}
+const baixarBlob = id => driveFetch(`${API}/files/${id}?alt=media`).then(r => r.blob());
+
+// ====================== cache de capas (IndexedDB) ======================
+const idb = (() => {
+  let db = null;
+  const abrir = () => db || (db = new Promise(ok => {
+    try { const r = indexedDB.open('leitor-mangas', 1); r.onupgradeneeded = () => r.result.createObjectStore('capas'); r.onsuccess = () => ok(r.result); r.onerror = () => ok(null); } catch { ok(null); }
+  }));
+  return {
+    async get(k) { const d = await abrir(); if (!d) return null; return new Promise(ok => { try { const t = d.transaction('capas').objectStore('capas').get(k); t.onsuccess = () => ok(t.result || null); t.onerror = () => ok(null); } catch { ok(null); } }); },
+    async set(k, v) { const d = await abrir(); if (!d) return; try { d.transaction('capas', 'readwrite').objectStore('capas').put(v, k); } catch {} },
+  };
+})();
+
+// ====================== biblioteca ======================
+let pastaRaiz = null;
+const cacheItens = new Map();   // pastaId -> itens
+const listarCache = async (id, forcar) => { if (forcar || !cacheItens.has(id)) cacheItens.set(id, await listar(id)); return cacheItens.get(id); };
+
+async function acharPastaRaiz() {
+  if (pref.pasta) { const m = pref.pasta.match(/[-\w]{25,}/); if (m) return m[0]; }
+  const q = encodeURIComponent(`name = '${NOME_PASTA}' and mimeType = '${PASTA_MIME}' and 'root' in parents and trashed = false`);
+  const j = await (await driveFetch(`${API}/files?q=${q}&fields=files(id,name)`)).json();
+  if (!j.files.length) throw new Error(`Não achei a pasta “${NOME_PASTA}” na raiz do seu Drive.`);
+  return j.files[0].id;
+}
+async function mangas() {
+  return (await listarCache(pastaRaiz)).filter(f => f.mimeType === PASTA_MIME).sort((a, b) => natural(a.name, b.name));
+}
+async function capitulos(mangaId, forcar) {
+  return (await listarCache(mangaId, forcar))
+    .filter(f => f.mimeType === PASTA_MIME || ZIP.test(f.name))
+    .map(f => ({ id: f.id, nome: f.mimeType === PASTA_MIME ? f.name : f.name.replace(ZIP, ''), zip: f.mimeType !== PASTA_MIME, mod: f.modifiedTime }))
+    .sort((a, b) => natural(a.nome, b.nome));
+}
+// páginas: [{ carregar: () => Promise<objectURL> }]
+const urlsCriadas = [];
+function registrar(u) { urlsCriadas.push(u); return u; }
+function liberarUrls() { while (urlsCriadas.length) URL.revokeObjectURL(urlsCriadas.pop()); }
+async function paginas(cap) {
+  if (!cap.zip) {
+    const imgs = (await listarCache(cap.id)).filter(f => IMG.test(f.name)).sort((a, b) => natural(a.name, b.name));
+    return imgs.map(f => { let p = null; return { carregar: () => p || (p = baixarBlob(f.id).then(b => registrar(URL.createObjectURL(b)))) }; });
+  }
+  const zip = await JSZip.loadAsync(await baixarBlob(cap.id));
+  const nomes = Object.keys(zip.files).filter(n => IMG.test(n) && !zip.files[n].dir && !n.startsWith('__MACOSX')).sort(natural);
+  return nomes.map(n => { let p = null; return { carregar: () => p || (p = zip.files[n].async('blob').then(b => registrar(URL.createObjectURL(b)))) }; });
+}
+async function capaDe(mangaId) {
+  const caps = await capitulos(mangaId);
+  if (!caps.length) return null;
+  const chave = mangaId + '|' + caps[0].id + '|' + caps[0].mod;
+  const salva = await idb.get(chave);
+  if (salva) return URL.createObjectURL(salva);
+  let blob = null;
+  if (caps[0].zip) {
+    const zip = await JSZip.loadAsync(await baixarBlob(caps[0].id));
+    const n = Object.keys(zip.files).filter(n => IMG.test(n) && !n.startsWith('__MACOSX')).sort(natural)[0];
+    if (n) blob = await zip.files[n].async('blob');
+  } else {
+    const img = (await listarCache(caps[0].id)).filter(f => IMG.test(f.name)).sort((a, b) => natural(a.name, b.name))[0];
+    if (img) blob = await baixarBlob(img.id);
+  }
+  if (!blob) return null;
+  blob = await reduzir(blob, 360);
+  idb.set(chave, blob);
+  return URL.createObjectURL(blob);
+}
+async function reduzir(blob, largura) {
+  try {
+    const bmp = await createImageBitmap(blob);
+    const esc = Math.min(1, largura / bmp.width);
+    const c = document.createElement('canvas'); c.width = Math.round(bmp.width * esc); c.height = Math.round(bmp.height * esc);
+    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+    return await new Promise(ok => c.toBlob(b => ok(b || blob), 'image/jpeg', .82));
+  } catch { return blob; }
+}
+
+// ====================== progresso (arquivo no Drive + cópia local) ======================
+let progresso = ls.get('progresso', {});
+let progressoArqId = null, salvarTimer = null;
+async function carregarProgresso() {
+  try {
+    const q = encodeURIComponent(`name = '${ARQ_PROGRESSO}' and '${pastaRaiz}' in parents and trashed = false`);
+    const j = await (await driveFetch(`${API}/files?q=${q}&fields=files(id)`)).json();
+    if (j.files.length) {
+      progressoArqId = j.files[0].id;
+      mesclar(await (await driveFetch(`${API}/files/${progressoArqId}?alt=media`)).json());
+    }
+  } catch (e) { if (e.login) throw e; }
+}
+function mesclar(remoto) {
+  for (const [id, r] of Object.entries(remoto || {})) {
+    const l = progresso[id];
+    const lidos = [...new Set([...(l && l.lidos || []), ...(r.lidos || [])])];
+    progresso[id] = (!l || (r.atualizado || 0) > (l.atualizado || 0)) ? { ...r, lidos } : { ...l, lidos };
+  }
+  ls.set('progresso', progresso);
+}
+function marcar(mangaId, mangaNome, cap, pagina, total) {
+  const p = progresso[mangaId] = progresso[mangaId] || { lidos: [] };
+  Object.assign(p, { nome: mangaNome, capitulo: cap.id, capNome: cap.nome, pagina, total, atualizado: Date.now() });
+  if (total && pagina >= total - 1 && !p.lidos.includes(cap.id)) p.lidos.push(cap.id);
+  ls.set('progresso', progresso);
+  clearTimeout(salvarTimer); salvarTimer = setTimeout(salvarProgresso, 2500);
+}
+async function salvarProgresso() {
+  clearTimeout(salvarTimer);
+  if (!tokenValido() || !pastaRaiz) return;
+  try {
+    if (progressoArqId) { try { mesclar(await (await driveFetch(`${API}/files/${progressoArqId}?alt=media`)).json()); } catch {} }
+    const corpo = JSON.stringify(progresso);
+    if (progressoArqId) {
+      await driveFetch(`https://www.googleapis.com/upload/drive/v3/files/${progressoArqId}?uploadType=media`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: corpo });
+    } else {
+      const fronteira = 'xx' + Math.random().toString(36).slice(2);
+      const meta = JSON.stringify({ name: ARQ_PROGRESSO, parents: [pastaRaiz], mimeType: 'application/json' });
+      const body = `--${fronteira}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${meta}\r\n--${fronteira}\r\nContent-Type: application/json\r\n\r\n${corpo}\r\n--${fronteira}--`;
+      const r = await driveFetch(`https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id`, { method: 'POST', headers: { 'Content-Type': 'multipart/related; boundary=' + fronteira }, body });
+      progressoArqId = (await r.json()).id;
+    }
+  } catch (e) { console.warn('progresso não salvo no Drive', e); }
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') salvarProgresso(); });
+
+// ====================== telas ======================
+const conteudo = $('#conteudo');
+function topo(titulo, voltar) { $('#titulo').textContent = titulo; $('#voltar').hidden = !voltar; $('#btnAtualizar').hidden = !tokenValido(); }
+function carregando(msg) { conteudo.innerHTML = `<div class="centro"><div><div class="spinner" style="margin:0 auto 12px"></div><div class="muted">${msg || 'Carregando…'}</div></div></div>`; }
+function el(tag, attrs = {}, ...filhos) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) { if (k === 'class') e.className = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (v != null) e.setAttribute(k, v); }
+  for (const f of filhos) if (f != null) e.append(f);
+  return e;
+}
+function telaLogin(msg) {
+  topo('Mangás');
+  conteudo.replaceChildren(el('div', { class: 'centro' }, el('div', {},
+    el('div', { style: 'font-size:3rem' }, '📚'),
+    el('h2', {}, 'Sua biblioteca de mangás'),
+    el('p', { class: 'muted' }, msg || 'Entre com a conta Google onde está a pasta “Mangás”.'),
+    el('button', { class: 'btn', onclick: async e => { e.target.disabled = true; try { await pedirToken(false); rotear(); } catch (err) { telaLogin('Não foi possível entrar: ' + err.message); } } }, 'Entrar com Google'))));
+}
+function telaErro(e) {
+  if (e && e.login) return telaLogin('Sua sessão expirou. Entre de novo para continuar.');
+  conteudo.replaceChildren(el('div', { class: 'erro' }, String(e && e.message || e)), el('button', { class: 'btn sec', onclick: () => rotear(true) }, 'Tentar de novo'));
+}
+function observarCapas(raiz) {
+  const io = new IntersectionObserver(ents => ents.forEach(async en => {
+    if (!en.isIntersecting) return; io.unobserve(en.target);
+    try { const u = await capaDe(en.target.dataset.id); if (u) en.target.replaceChildren(el('img', { src: u, alt: '' })); } catch {}
+  }), { rootMargin: '300px' });
+  raiz.querySelectorAll('.capa[data-id]').forEach(c => io.observe(c));
+}
+
+async function telaBiblioteca(forcar) {
+  topo('Mangás');
+  carregando();
+  if (forcar) cacheItens.clear();
+  const lista = await mangas();
+  const frag = document.createDocumentFragment();
+  // continuar lendo: o mais recente
+  const recente = Object.entries(progresso).filter(([id]) => lista.some(m => m.id === id)).sort((a, b) => b[1].atualizado - a[1].atualizado)[0];
+  if (recente) {
+    const [id, p] = recente;
+    frag.append(el('button', { class: 'continuar', onclick: () => abrirCapitulo(id, p.capitulo, p.pagina) },
+      el('div', { class: 'capa', 'data-id': id }),
+      el('div', {}, el('div', { class: 'muted', style: 'font-size:.8rem' }, 'Continuar lendo'), el('div', { style: 'font-weight:600' }, p.nome), el('div', { class: 'muted', style: 'font-size:.85rem' }, `${p.capNome} · página ${(p.pagina || 0) + 1}`))));
+  }
+  if (!lista.length) frag.append(el('div', { class: 'centro' }, el('div', {}, el('p', {}, 'A pasta está vazia.'), el('p', { class: 'muted' }, 'Crie uma pasta por mangá dentro de “Mangás”, com uma subpasta (ou um .cbz) por capítulo.'))));
+  const grade = el('div', { class: 'grade' });
+  for (const m of lista) {
+    const p = progresso[m.id];
+    grade.append(el('button', { class: 'card', onclick: () => { location.hash = '#/m/' + m.id; } },
+      el('div', { class: 'capa', 'data-id': m.id }, el('span', { class: 'muted', style: 'font-size:2rem' }, '📖')),
+      p && p.total ? el('div', { class: 'barra' }, el('i', { style: `width:${Math.min(100, ((p.pagina + 1) / p.total) * 100)}%` })) : null,
+      el('div', { class: 'info' }, el('div', { class: 'nome' }, m.name), el('div', { class: 'sub' }, p ? `${p.capNome}` : 'Não iniciado'))));
+  }
+  frag.append(grade);
+  conteudo.replaceChildren(frag);
+  observarCapas(conteudo);
+}
+
+async function telaManga(mangaId, forcar) {
+  carregando();
+  const m = (await mangas()).find(x => x.id === mangaId);
+  if (!m) throw new Error('Mangá não encontrado.');
+  topo(m.name, true);
+  const caps = await capitulos(mangaId, forcar);
+  const p = progresso[mangaId] || { lidos: [] };
+  const atualIdx = caps.findIndex(c => c.id === p.capitulo);
+  const proximo = atualIdx >= 0 ? (p.lidos.includes(p.capitulo) && caps[atualIdx + 1] ? caps[atualIdx + 1] : caps[atualIdx]) : caps[0];
+  const lidos = new Set(p.lidos);
+  const cab = el('div', { class: 'cab-manga' },
+    el('div', { class: 'capa', 'data-id': mangaId }),
+    el('div', {}, el('h2', {}, m.name), el('div', { class: 'muted' }, `${caps.length} capítulos · ${caps.filter(c => lidos.has(c.id)).length} lidos`),
+      el('div', { class: 'acoes' }, proximo ? el('button', { class: 'btn', onclick: () => abrirCapitulo(mangaId, proximo.id, proximo.id === p.capitulo && !lidos.has(proximo.id) ? p.pagina : 0) }, atualIdx >= 0 ? 'Continuar' : 'Começar a ler') : null)));
+  const ul = el('ul', { class: 'lista' });
+  caps.forEach(c => {
+    const li = el('li', { class: (lidos.has(c.id) ? 'lido ' : '') + (c.id === p.capitulo ? 'atual' : '') },
+      el('button', { onclick: () => abrirCapitulo(mangaId, c.id, c.id === p.capitulo && !lidos.has(c.id) ? p.pagina : 0) },
+        el('span', { class: 't' }, c.nome),
+        c.id === p.capitulo ? el('span', { class: 'marca' }, `pág. ${(p.pagina || 0) + 1}`) : lidos.has(c.id) ? el('span', { class: 'marca' }, '✓ lido') : null));
+    ul.append(li);
+  });
+  conteudo.replaceChildren(cab, ul);
+  observarCapas(conteudo);
+  const atualEl = ul.querySelector('.atual'); if (atualEl) atualEl.scrollIntoView({ block: 'center' });
+}
+
+// ====================== leitor ======================
+const L = { mangaId: null, mangaNome: '', caps: [], idx: 0, pgs: [], pag: 0, io: null };
+const leitor = $('#leitor'), rolagem = $('#rolagem'), paginado = $('#paginado'), pgImg = $('#pgImg');
+
+async function abrirCapitulo(mangaId, capId, pagina = 0) {
+  location.hash = `#/l/${mangaId}/${capId}/${pagina || 0}`;
+}
+async function telaLeitor(mangaId, capId, pagina) {
+  const m = (await mangas()).find(x => x.id === mangaId);
+  L.mangaId = mangaId; L.mangaNome = m ? m.name : '';
+  L.caps = await capitulos(mangaId);
+  L.idx = Math.max(0, L.caps.findIndex(c => c.id === capId));
+  leitor.classList.add('aberto'); document.body.style.overflow = 'hidden';
+  await carregarCapitulo(Number(pagina) || 0);
+}
+async function carregarCapitulo(pagina) {
+  liberarUrls();
+  const cap = L.caps[L.idx];
+  $('#lTitulo').textContent = `${L.mangaNome} · ${cap.nome}`;
+  rolagem.replaceChildren(el('div', { class: 'centro' }, el('div', { class: 'spinner' })));
+  rolagem.hidden = pref.modo !== 'rolagem'; paginado.hidden = pref.modo === 'rolagem';
+  pgImg.removeAttribute('src'); $('#pgCarregando').hidden = false;
+  try { L.pgs = await paginas(cap); } catch (e) { return telaErroLeitor(e); }
+  if (!L.pgs.length) return telaErroLeitor(new Error('Este capítulo não tem imagens.'));
+  L.pag = Math.min(Math.max(0, pagina), L.pgs.length - 1);
+  $('#lSlider').max = L.pgs.length;
+  $('#lAnt').disabled = L.idx === 0; $('#lProx').disabled = L.idx >= L.caps.length - 1;
+  atualizarModoBtn();
+  if (pref.modo === 'rolagem') montarRolagem(); else mostrarPagina(L.pag);
+}
+function telaErroLeitor(e) {
+  if (e && e.login) { fecharLeitor(); return telaLogin('Sua sessão expirou. Entre de novo para continuar.'); }
+  rolagem.hidden = false; paginado.hidden = true;
+  rolagem.replaceChildren(el('div', { class: 'fim-cap' }, el('p', {}, String(e.message || e)), el('button', { class: 'btn', onclick: () => carregarCapitulo(L.pag) }, 'Tentar de novo')));
+}
+function fimDeCapitulo() {
+  const prox = L.caps[L.idx + 1];
+  return el('div', { class: 'fim-cap' },
+    el('div', { class: 'muted' }, `Fim de ${L.caps[L.idx].nome}`),
+    prox ? el('button', { class: 'btn', onclick: () => irCapitulo(1) }, `Próximo: ${prox.nome}`) : el('p', {}, 'Você chegou ao último capítulo disponível.'));
+}
+function montarRolagem() {
+  if (L.io) L.io.disconnect();
+  const imgs = L.pgs.map((p, i) => el('img', { 'data-i': i, alt: `Página ${i + 1}`, decoding: 'async' }));
+  rolagem.replaceChildren(...imgs, fimDeCapitulo());
+  const carregar = i => { const im = imgs[i]; if (!im || im.dataset.req) return; im.dataset.req = 1; L.pgs[i].carregar().then(u => { im.src = u; im.onload = () => im.dataset.ok = 1; }).catch(e => { if (e.login) telaErroLeitor(e); }); };
+  L.io = new IntersectionObserver(ents => ents.forEach(en => { if (en.isIntersecting) { const i = +en.target.dataset.i; for (let k = i; k < i + 3; k++) carregar(k); } }), { root: rolagem, rootMargin: '150% 0px' });
+  imgs.forEach(im => L.io.observe(im));
+  // página atual = a que ocupa o meio da tela
+  const vis = new IntersectionObserver(ents => ents.forEach(en => { if (en.isIntersecting) definirPagina(+en.target.dataset.i, false); }), { root: rolagem, rootMargin: '-50% 0px -50% 0px' });
+  imgs.forEach(im => vis.observe(im));
+  L.ioVis && L.ioVis.disconnect(); L.ioVis = vis;
+  carregar(L.pag);
+  requestAnimationFrame(() => { if (L.pag > 0) { for (let k = 0; k <= L.pag; k++) carregar(k); setTimeout(() => imgs[L.pag].scrollIntoView(), 400); } else rolagem.scrollTop = 0; });
+  definirPagina(L.pag, false);
+}
+function mostrarPagina(i) {
+  if (i >= L.pgs.length) { rolagem.hidden = false; paginado.hidden = true; rolagem.replaceChildren(fimDeCapitulo()); marcar(L.mangaId, L.mangaNome, L.caps[L.idx], L.pgs.length - 1, L.pgs.length); return; }
+  rolagem.hidden = true; paginado.hidden = false;
+  L.pag = Math.max(0, i);
+  $('#pgCarregando').hidden = false;
+  L.pgs[L.pag].carregar().then(u => { if (L.pag === i) { pgImg.src = u; $('#pgCarregando').hidden = true; } }).catch(e => telaErroLeitor(e));
+  for (let k = 1; k <= 2; k++) if (L.pgs[L.pag + k]) L.pgs[L.pag + k].carregar().catch(() => {});
+  definirPagina(L.pag, false);
+}
+function definirPagina(i, rolar) {
+  L.pag = i;
+  $('#lContador').textContent = `${i + 1} / ${L.pgs.length}`;
+  $('#lSlider').value = i + 1;
+  history.replaceState(null, '', `#/l/${L.mangaId}/${L.caps[L.idx].id}/${i}`);
+  marcar(L.mangaId, L.mangaNome, L.caps[L.idx], i, L.pgs.length);
+  if (rolar) { const im = rolagem.querySelector(`img[data-i="${i}"]`); if (im) im.scrollIntoView(); }
+}
+function irCapitulo(delta) {
+  const n = L.idx + delta; if (n < 0 || n >= L.caps.length) return;
+  L.idx = n; carregarCapitulo(0); leitor.classList.remove('oculto');
+}
+function passo(delta) { if (pref.modo === 'rolagem') return; const novo = L.pag + delta; if (novo < 0) return L.idx > 0 && irCapitulo(-1); mostrarPagina(novo); }
+function fecharLeitor() {
+  leitor.classList.remove('aberto', 'oculto'); document.body.style.overflow = '';
+  if (L.io) L.io.disconnect(); if (L.ioVis) L.ioVis.disconnect();
+  liberarUrls(); salvarProgresso();
+}
+function atualizarModoBtn() {
+  $('#lModo').innerHTML = pref.modo === 'rolagem'
+    ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="3" width="14" height="18" rx="2"/></svg>'
+    : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v18M7 8l5-5 5 5M7 16l5 5 5-5"/></svg>';
+  $('#lModo').setAttribute('aria-label', pref.modo === 'rolagem' ? 'Mudar para página a página' : 'Mudar para rolagem');
+}
+$('#lModo').onclick = () => { pref.modo = pref.modo === 'rolagem' ? 'pagina' : 'rolagem'; salvarPref(); const p = L.pag; if (pref.modo === 'rolagem') { paginado.hidden = true; rolagem.hidden = false; montarRolagem(); } else { rolagem.hidden = true; mostrarPagina(p); } atualizarModoBtn(); };
+$('#lFechar').onclick = () => { location.hash = '#/m/' + L.mangaId; };
+$('#lAnt').onclick = () => irCapitulo(-1);
+$('#lProx').onclick = () => irCapitulo(1);
+$('#lSlider').oninput = e => { const i = e.target.value - 1; if (pref.modo === 'rolagem') definirPagina(i, true); else mostrarPagina(i); };
+
+// toques: laterais viram página (no modo página), centro mostra/esconde as barras
+let toqueX = null, toqueY = null, toqueT = 0;
+leitor.addEventListener('touchstart', e => { if (e.touches.length !== 1) { toqueX = null; return; } toqueX = e.touches[0].clientX; toqueY = e.touches[0].clientY; toqueT = Date.now(); }, { passive: true });
+leitor.addEventListener('touchend', e => {
+  if (toqueX == null || pref.modo === 'rolagem' || e.target.closest('.barras, .fim-cap')) return;
+  const dx = e.changedTouches[0].clientX - toqueX, dy = e.changedTouches[0].clientY - toqueY;
+  if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5 && Date.now() - toqueT < 600) {
+    const avancar = pref.dir === 'rtl' ? dx > 0 : dx < 0;
+    passo(avancar ? 1 : -1); toqueX = null; e.preventDefault();
+  }
+});
+leitor.addEventListener('click', e => {
+  if (e.target.closest('.barras, .fim-cap, button')) return;
+  const x = e.clientX / innerWidth;
+  if (pref.modo === 'pagina' && (x < .3 || x > .7)) {
+    const lado = x < .3 ? 'esq' : 'dir';
+    const avancar = pref.dir === 'rtl' ? lado === 'esq' : lado === 'dir';
+    passo(avancar ? 1 : -1);
+  } else leitor.classList.toggle('oculto');
+});
+document.addEventListener('keydown', e => {
+  if (!leitor.classList.contains('aberto')) return;
+  if (e.key === 'Escape') return $('#lFechar').click();
+  if (pref.modo !== 'pagina') return;
+  const esq = e.key === 'ArrowLeft', dir = e.key === 'ArrowRight';
+  if (esq || dir) passo((pref.dir === 'rtl' ? esq : dir) ? 1 : -1);
+});
+
+// ====================== configurações ======================
+function marcarSeg(id, v) { document.querySelectorAll(`#${id} button`).forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v)); }
+$('#btnConfig').onclick = () => { marcarSeg('segModo', pref.modo); marcarSeg('segDir', pref.dir); marcarSeg('segTema', pref.tema); $('#cfgPasta').value = pref.pasta; $('#dlgConfig').showModal(); };
+$('#segModo').onclick = e => { const v = e.target.dataset.v; if (v) { pref.modo = v; salvarPref(); marcarSeg('segModo', v); } };
+$('#segDir').onclick = e => { const v = e.target.dataset.v; if (v) { pref.dir = v; salvarPref(); marcarSeg('segDir', v); } };
+$('#segTema').onclick = e => { const v = e.target.dataset.v; if (v) { pref.tema = v; salvarPref(); aplicarTema(); marcarSeg('segTema', v); } };
+$('#cfgOk').onclick = () => { const nova = $('#cfgPasta').value.trim(); $('#dlgConfig').close(); if (nova !== pref.pasta) { pref.pasta = nova; salvarPref(); pastaRaiz = null; cacheItens.clear(); progressoArqId = null; rotear(true); } };
+$('#cfgSair').onclick = () => { try { if (token) google.accounts.oauth2.revoke(token.valor); } catch {} token = null; ls.del('token'); $('#dlgConfig').close(); pastaRaiz = null; cacheItens.clear(); telaLogin(); };
+$('#voltar').onclick = () => { location.hash = '#/'; };
+$('#btnAtualizar').onclick = () => rotear(true);
+
+// ====================== rotas ======================
+async function rotear(forcar) {
+  const partes = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
+  if (partes[0] !== 'l' && leitor.classList.contains('aberto')) fecharLeitor();
+  if (!tokenValido()) return telaLogin();
+  try {
+    if (!pastaRaiz) { carregando('Abrindo sua biblioteca…'); pastaRaiz = await acharPastaRaiz(); await carregarProgresso(); }
+    if (partes[0] === 'm') return await telaManga(partes[1], forcar);
+    if (partes[0] === 'l') return await telaLeitor(partes[1], partes[2], partes[3]);
+    return await telaBiblioteca(forcar);
+  } catch (e) { telaErro(e); }
+}
+window.addEventListener('hashchange', () => rotear());
+window.addEventListener('load', () => rotear());
+</script>
+</body>
+</html>

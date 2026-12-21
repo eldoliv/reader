@@ -1,0 +1,6 @@
+teste/
+dados/
+node_modules/
+*.png
+!icone-192.png
+!icone-512.png
