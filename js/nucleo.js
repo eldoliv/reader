@@ -213,6 +213,8 @@ function registrarLeitura(t, cap, dados) {
 function marcarLido(t, cap) { const p = est(t.id); if (!p.lidos.includes(cap.id)) { p.lidos.push(cap.id); p.atualizado = Date.now(); mudou(); } }
 function definirCategoria(t, c) { const p = est(t.id); p.nome = t.nome; p.categoria = c; p.atualizado = Date.now(); mudou(); }
 function alternarFavorito(t) { const p = est(t.id); p.nome = t.nome; p.favorito = !p.favorito; p.atualizado = Date.now(); mudou(); return p.favorito; }
+// "terminado" é marcado à mão pelo usuário (não automático ao ler o último capítulo)
+function alternarTerminado(t) { const p = est(t.id); p.nome = t.nome; p.terminado = !p.terminado; p.terminadoEm = p.terminado ? Date.now() : null; p.atualizado = Date.now(); mudou(); return p.terminado; }
 function adicionarMarcador(t, cap, m) { const p = est(t.id); p.marcadores = p.marcadores || []; p.marcadores.push({ cap: cap.id, capNome: cap.rotulo, ...m, criado: Date.now() }); p.nome = t.nome; p.atualizado = Date.now(); mudou(); }
 function removerMarcador(t, criterio) { const p = est(t.id); p.marcadores = (p.marcadores || []).filter(m => !criterio(m)); p.atualizado = Date.now(); mudou(); }
 function textoProgresso(p) {

@@ -6,6 +6,7 @@ const ROTULO_TIPO = { pdf: 'PDF', epub: 'EPUB', zip: 'CBZ', rar: 'CBR', texto: '
 const PALAVRA_CAPS = { manga: 'capítulos', novel: 'capítulos', video: 'episódios', audio: 'faixas' };
 const ICONE_LAPIS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>';
 const origemDe = t => (t.fonte.tipo === 'drive' ? '☁️ ' : '💻 ') + nomeFonte(t.fonte);
+const ICONE_CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 const ICONE_X = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 let rotaGen = 0, falhasEscaneamento = [], buscaTexto = '';
 
@@ -82,7 +83,7 @@ async function telaBiblioteca(forcar, g) {
   for (const f of falhasEscaneamento) if (!f.erro.login) frag.append(el('div', { class: 'erro' }, `${f.fonte.nome}: ${f.erro.message}`));
 
   const quando = p => p.leitura || p.atualizado || 0;
-  const recente = lista.map(t => [t, estado.titulos[t.id]]).filter(([, p]) => p && p.capitulo).sort((a, b) => quando(b[1]) - quando(a[1]))[0];
+  const recente = lista.map(t => [t, estado.titulos[t.id]]).filter(([, p]) => p && p.capitulo && !p.terminado).sort((a, b) => quando(b[1]) - quando(a[1]))[0];
   if (recente) {
     const [t, p] = recente;
     frag.append(el('button', { class: 'continuar', onclick: () => abrir(t.id, p.capitulo, posicaoSalva(p)) },
@@ -93,8 +94,8 @@ async function telaBiblioteca(forcar, g) {
   const busca = el('input', { type: 'search', placeholder: 'Pesquisar pelo nome', value: buscaTexto, 'aria-label': 'Pesquisar pelo nome', enterkeyhint: 'search' });
   frag.append(el('div', { class: 'busca' }, el('span', { html: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>' }), busca));
   const presentes = Object.keys(ROTULO_FILTRO).filter(c => [...cats.values()].includes(c));
-  if (pref.filtro !== 'todos' && pref.filtro !== 'favoritos' && !presentes.includes(pref.filtro)) pref.filtro = 'todos';
-  const filtros = [['todos', 'Todos'], ...presentes.map(c => [c, ROTULO_FILTRO[c]]), ['favoritos', '★ Favoritos']];
+  if (!['todos', 'favoritos', 'terminados'].includes(pref.filtro) && !presentes.includes(pref.filtro)) pref.filtro = 'todos';
+  const filtros = [['todos', 'Todos'], ...presentes.map(c => [c, ROTULO_FILTRO[c]]), ['favoritos', '★ Favoritos'], ['terminados', '✓ Terminados']];
   const chips = el('div', { class: 'chips', role: 'toolbar', 'aria-label': 'Filtrar' }, ...filtros.map(([v, rot]) => el('button', { class: 'chip', 'data-v': v, 'aria-pressed': String(pref.filtro === v) }, rot)));
   frag.append(chips);
 
@@ -109,8 +110,8 @@ async function telaBiblioteca(forcar, g) {
       el('div', { class: 'capa', 'data-id': t.id }, el('span', { class: 'muted' }, ICONE_CAT[cat])),
       el('span', { class: 'cat' }, CATEGORIAS[cat]),
       fav,
-      fr != null ? el('div', { class: 'barra' }, el('i', { style: `width:${Math.min(100, fr * 100)}%` })) : null,
-      el('div', { class: 'info' }, el('div', { class: 'nome' }, t.nome), origemSe(t) ? el('div', { class: 'origem' }, origemSe(t)) : null, el('div', { class: 'sub' }, textoProgresso(p) || 'Não iniciado')));
+      fr != null && !(p && p.terminado) ? el('div', { class: 'barra' }, el('i', { style: `width:${Math.min(100, fr * 100)}%` })) : null,
+      el('div', { class: 'info' }, el('div', { class: 'nome' }, t.nome), origemSe(t) ? el('div', { class: 'origem' }, origemSe(t)) : null, p && p.terminado ? el('div', { class: 'sub fim' }, '✓ Terminado') : el('div', { class: 'sub' }, textoProgresso(p) || 'Não iniciado')));
     card._t = t;
     return card;
   });
@@ -123,13 +124,14 @@ async function telaBiblioteca(forcar, g) {
     for (const c of cards) {
       const t = c._t, p = estado.titulos[t.id] || {};
       const okBusca = !q || semAcento(t.nome).includes(q);
-      const okFiltro = pref.filtro === 'todos' || (pref.filtro === 'favoritos' ? !!p.favorito : cats.get(t.id) === pref.filtro);
+      const okFiltro = pref.filtro === 'todos' || (pref.filtro === 'favoritos' ? !!p.favorito : pref.filtro === 'terminados' ? !!p.terminado : cats.get(t.id) === pref.filtro);
       c.hidden = !(okBusca && okFiltro); if (!c.hidden) n++;
     }
     vazio.hidden = n > 0;
     vazio.firstChild.textContent = !lista.length
       ? (driveSemLogin ? 'Entre com o Google para ver as obras do Drive.' : 'Nenhuma obra encontrada nas pastas. Crie uma pasta por obra (com capítulos em subpastas, ou arquivos .cbz, .cbr, .pdf, .epub, .txt, vídeos ou áudios). Pastas chamadas “Mangás”, “Novel” ou “Livro” separam as categorias.')
-      : pref.filtro === 'favoritos' && !q ? 'Nenhum favorito ainda. Toque na ☆ de uma obra para favoritar.' : 'Nada encontrado.';
+      : pref.filtro === 'favoritos' && !q ? 'Nenhum favorito ainda. Toque na ☆ de uma obra para favoritar.'
+      : pref.filtro === 'terminados' && !q ? 'Nada terminado ainda. Na página da obra, toque em “Marcar terminado” quando acabar.' : 'Nada encontrado.';
     chips.querySelectorAll('.chip').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === pref.filtro)));
   }
   busca.addEventListener('input', () => { buscaTexto = busca.value; aplicar(); });
@@ -159,6 +161,9 @@ async function telaTitulo(id, g) {
   segCat.addEventListener('click', e => { const v = e.target.dataset.v; if (!v) return; definirCategoria(t, v); segCat.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === v))); aviso(`Categoria: ${CATEGORIAS[v]}`); });
   const fav = el('button', { class: 'btn-fav', 'aria-pressed': String(!!p.favorito), html: (p.favorito ? ICONE_ESTRELA : ICONE_ESTRELA_VAZIA) + '<span>Favorito</span>' });
   fav.onclick = () => { const f = alternarFavorito(t); fav.setAttribute('aria-pressed', String(f)); fav.innerHTML = (f ? ICONE_ESTRELA : ICONE_ESTRELA_VAZIA) + '<span>Favorito</span>'; };
+  const rotuloFim = () => '<span>' + (p.terminado ? 'Terminado' : 'Marcar terminado') + '</span>';
+  const fimBtn = el('button', { class: 'btn-fav ok', 'aria-pressed': String(!!p.terminado), html: ICONE_CHECK + rotuloFim() });
+  fimBtn.onclick = () => { const f = alternarTerminado(t); p.terminado = f; fimBtn.setAttribute('aria-pressed', String(f)); fimBtn.innerHTML = ICONE_CHECK + rotuloFim(); aviso(f ? '✓ Marcado como terminado' : 'Desmarcado'); };
   const verbo = cat === 'video' ? 'Assistir' : cat === 'audio' ? 'Ouvir' : 'Começar a ler';
   const lidosN = caps.filter(c => lidos.has(c.id)).length;
   const resumo = umArquivo ? (textoProgresso(p) || ROTULO_TIPO[caps[0] && caps[0].tipo] || 'Arquivo') : `${caps.length} ${PALAVRA_CAPS[cat] || 'volumes'} · ${lidosN} ${cat === 'video' ? 'vistos' : cat === 'audio' ? 'ouvidos' : 'lidos'}`;
@@ -169,7 +174,7 @@ async function telaTitulo(id, g) {
       el('h2', {}, t.nome),
       el('div', { class: 'muted', style: 'font-size:.9rem' }, resumo),
       listaFontes().length > 1 ? el('div', { class: 'muted', style: 'font-size:.8rem' }, origemDe(t)) : null,
-      el('div', { class: 'acoes' }, proximo ? el('button', { class: 'btn', onclick: () => abrir(id, proximo.id, posDe(proximo)) }, atualIdx >= 0 ? 'Continuar' : verbo) : null, fav),
+      el('div', { class: 'acoes' }, proximo ? el('button', { class: 'btn', onclick: () => abrir(id, proximo.id, posDe(proximo)) }, atualIdx >= 0 ? (p.terminado ? (cat === 'video' ? 'Ver de novo' : cat === 'audio' ? 'Ouvir de novo' : 'Ler de novo') : 'Continuar') : verbo) : null, fav, fimBtn),
       el('div', { class: 'acoes' }, segCat)));
   const partes = [cab];
   if (!caps.length) partes.push(el('p', { class: 'muted' }, 'Esta pasta não tem nada que eu saiba abrir.'));

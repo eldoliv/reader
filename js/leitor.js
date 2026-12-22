@@ -79,7 +79,9 @@ function fimDeCapitulo() {
   const prox = L.caps[L.idx + 1];
   return el('div', { class: 'fim-cap' },
     el('div', { class: 'muted' }, L.caps.length > 1 ? `Fim de ${capAtual().rotulo}` : 'Fim'),
-    prox ? el('button', { class: 'btn', onclick: () => irCapitulo(1) }, `Próximo: ${prox.rotulo}`) : L.caps.length > 1 ? el('p', {}, 'Você chegou ao último disponível.') : null);
+    prox ? el('button', { class: 'btn', onclick: () => irCapitulo(1) }, `Próximo: ${prox.rotulo}`) : L.caps.length > 1 ? el('p', {}, 'Você chegou ao último disponível.') : null,
+    // no fim do último: atalho para marcar a obra como terminada (só se o usuário tocar)
+    !prox && !(estado.titulos[L.t.id] || {}).terminado ? el('div', {}, el('button', { class: 'btn sec', onclick: e => { alternarTerminado(L.t); e.currentTarget.replaceWith(el('p', {}, '✓ Marcado como terminado')); } }, '✓ Marcar como terminado')) : null);
 }
 function irCapitulo(delta) {
   const n = L.idx + delta;
