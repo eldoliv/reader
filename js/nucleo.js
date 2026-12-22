@@ -125,7 +125,9 @@ async function driveFetch(url, opcoes = {}) {
 async function listarDrive(q, campos = 'id,name,mimeType,size,modifiedTime', espaco) {
   const itens = []; let pagina = '';
   do {
-    const j = await (await driveFetch(`${API}/files?q=${encodeURIComponent(q)}&fields=nextPageToken,files(${campos})&pageSize=1000${espaco ? '&spaces=' + espaco : ''}${pagina ? '&pageToken=' + pagina : ''}`)).json();
+    // fora do appData, inclui também drives compartilhados (pasta de outra pessoa ou de equipe)
+    const extra = espaco ? '&spaces=' + espaco : '&supportsAllDrives=true&includeItemsFromAllDrives=true&corpora=allDrives';
+    const j = await (await driveFetch(`${API}/files?q=${encodeURIComponent(q)}&fields=nextPageToken,files(${campos})&pageSize=1000${extra}${pagina ? '&pageToken=' + pagina : ''}`)).json();
     itens.push(...j.files); pagina = j.nextPageToken || '';
   } while (pagina);
   return itens;

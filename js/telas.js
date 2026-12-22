@@ -4,6 +4,8 @@ const conteudo = $('#conteudo');
 const ROTULO_FILTRO = { manga: 'Mangás', novel: 'Novels', livro: 'Livros', video: 'Vídeos', audio: 'Áudios' };
 const ROTULO_TIPO = { pdf: 'PDF', epub: 'EPUB', zip: 'CBZ', rar: 'CBR', texto: 'TXT', video: 'Vídeo', audio: 'Áudio', imgs: 'Imagens' };
 const PALAVRA_CAPS = { manga: 'capítulos', novel: 'capítulos', video: 'episódios', audio: 'faixas' };
+const ICONE_LAPIS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>';
+const origemDe = t => (t.fonte.tipo === 'drive' ? '☁️ ' : '💻 ') + nomeFonte(t.fonte);
 const ICONE_X = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 let rotaGen = 0, falhasEscaneamento = [], buscaTexto = '';
 
@@ -65,13 +67,17 @@ async function telaBiblioteca(forcar, g) {
   if (forcar || !escaneado) { carregando('Lendo suas pastas…'); falhasEscaneamento = await escanear(forcar); }
   if (g !== rotaGen) return;
   const lista = ordenar([...titulos.values()]);
+  // obras com o mesmo nome em fontes diferentes mostram de onde vêm
+  const contagem = new Map();
+  for (const t of lista) contagem.set(semAcento(t.nome), (contagem.get(semAcento(t.nome)) || 0) + 1);
+  const origemSe = t => contagem.get(semAcento(t.nome)) > 1 ? origemDe(t) : null;
   const cats = new Map(lista.map(t => [t.id, categoriaDe(t)]));
   const frag = document.createDocumentFragment();
 
   const driveSemLogin = estado.fontes.length && !tokenValido();
   if (driveSemLogin) frag.append(el('div', { class: 'faixa' }, el('span', {}, `Entre com o Google para ver ${estado.fontes.length === 1 ? 'a pasta' : 'as ' + estado.fontes.length + ' pastas'} do Drive.`), el('button', { class: 'btn', onclick: e => entrarGoogle(e.currentTarget) }, 'Entrar')));
   for (const x of fontesLocais.filter(y => !y.permitido)) {
-    frag.append(el('div', { class: 'faixa' }, el('span', {}, `Permitir de novo o acesso à pasta “${x.fonte.nome}”.`), el('button', { class: 'btn', onclick: async () => { if (await permitirLocal(x)) { escaneado = false; rotear(); } } }, 'Permitir')));
+    frag.append(el('div', { class: 'faixa' }, el('span', {}, `Permitir de novo o acesso à pasta “${nomeFonte(x.fonte)}”.`), el('button', { class: 'btn', onclick: async () => { if (await permitirLocal(x)) { escaneado = false; rotear(); } } }, 'Permitir')));
   }
   for (const f of falhasEscaneamento) if (!f.erro.login) frag.append(el('div', { class: 'erro' }, `${f.fonte.nome}: ${f.erro.message}`));
 
@@ -81,7 +87,7 @@ async function telaBiblioteca(forcar, g) {
     const [t, p] = recente;
     frag.append(el('button', { class: 'continuar', onclick: () => abrir(t.id, p.capitulo, posicaoSalva(p)) },
       el('div', { class: 'capa', 'data-id': t.id }, ICONE_CAT[cats.get(t.id)]),
-      el('div', { style: 'min-width:0' }, el('div', { class: 'muted', style: 'font-size:.8rem' }, 'Continuar'), el('div', { style: 'font-weight:600' }, t.nome), el('div', { class: 'muted', style: 'font-size:.85rem' }, textoProgresso(p)))));
+      el('div', { style: 'min-width:0' }, el('div', { class: 'muted', style: 'font-size:.8rem' }, 'Continuar'), el('div', { style: 'font-weight:600' }, t.nome), origemSe(t) ? el('div', { class: 'muted', style: 'font-size:.8rem' }, origemSe(t)) : null, el('div', { class: 'muted', style: 'font-size:.85rem' }, textoProgresso(p)))));
   }
 
   const busca = el('input', { type: 'search', placeholder: 'Pesquisar pelo nome', value: buscaTexto, 'aria-label': 'Pesquisar pelo nome', enterkeyhint: 'search' });
@@ -104,7 +110,7 @@ async function telaBiblioteca(forcar, g) {
       el('span', { class: 'cat' }, CATEGORIAS[cat]),
       fav,
       fr != null ? el('div', { class: 'barra' }, el('i', { style: `width:${Math.min(100, fr * 100)}%` })) : null,
-      el('div', { class: 'info' }, el('div', { class: 'nome' }, t.nome), el('div', { class: 'sub' }, textoProgresso(p) || 'Não iniciado')));
+      el('div', { class: 'info' }, el('div', { class: 'nome' }, t.nome), origemSe(t) ? el('div', { class: 'origem' }, origemSe(t)) : null, el('div', { class: 'sub' }, textoProgresso(p) || 'Não iniciado')));
     card._t = t;
     return card;
   });
@@ -162,7 +168,7 @@ async function telaTitulo(id, g) {
     el('div', { style: 'min-width:0' },
       el('h2', {}, t.nome),
       el('div', { class: 'muted', style: 'font-size:.9rem' }, resumo),
-      listaFontes().length > 1 ? el('div', { class: 'muted', style: 'font-size:.8rem' }, (t.fonte.tipo === 'drive' ? '☁️ ' : '💻 ') + t.fonte.nome) : null,
+      listaFontes().length > 1 ? el('div', { class: 'muted', style: 'font-size:.8rem' }, origemDe(t)) : null,
       el('div', { class: 'acoes' }, proximo ? el('button', { class: 'btn', onclick: () => abrir(id, proximo.id, posDe(proximo)) }, atualIdx >= 0 ? 'Continuar' : verbo) : null, fav),
       el('div', { class: 'acoes' }, segCat)));
   const partes = [cab];
@@ -215,9 +221,10 @@ function desenharFontes() {
   const ul = $('#cfgFontes');
   const SIT = { login: 'entre no Google', permissao: 'sem permissão', temp: 'só nesta sessão' };
   const itens = listaFontes().map(x => el('li', {},
-    el('div', { class: 'abrir' }, el('span', {}, x.fonte.tipo === 'drive' ? '☁️' : '💻'), el('span', { class: 't' }, x.fonte.nome), SIT[x.situacao] ? el('span', { class: 'marca' }, SIT[x.situacao]) : null),
+    el('div', { class: 'abrir' }, el('span', {}, x.fonte.tipo === 'drive' ? '☁️' : '💻'), el('span', { class: 't' }, nomeFonte(x.fonte), x.fonte.apelido ? el('span', { class: 'muted', style: 'font-size:.8rem' }, ` · pasta ${x.fonte.nome}`) : null), SIT[x.situacao] ? el('span', { class: 'marca' }, SIT[x.situacao]) : null),
     x.situacao === 'permissao' ? el('button', { class: 'btn sec', style: 'padding:6px 12px', onclick: async () => { if (await permitirLocal(x.item)) { fontesMudaram = true; desenharFontes(); } } }, 'Permitir') : null,
-    el('button', { class: 'icone-btn', 'aria-label': 'Remover ' + x.fonte.nome, html: ICONE_X, onclick: async () => { if (!confirm(`Tirar “${x.fonte.nome}” da biblioteca? Os arquivos não são apagados.`)) return; await removerFonte(x.fonte); fontesMudaram = true; desenharFontes(); } })));
+    el('button', { class: 'icone-btn', 'aria-label': 'Dar um apelido a ' + nomeFonte(x.fonte), html: ICONE_LAPIS, onclick: async () => { const novo = prompt('Apelido desta fonte (deixe vazio para usar o nome da pasta):', x.fonte.apelido || ''); if (novo == null) return; await renomearFonte(x.fonte, novo); fontesMudaram = true; desenharFontes(); } }),
+    el('button', { class: 'icone-btn', 'aria-label': 'Remover ' + nomeFonte(x.fonte), html: ICONE_X, onclick: async () => { if (!confirm(`Tirar “${nomeFonte(x.fonte)}” da biblioteca? Os arquivos não são apagados.`)) return; await removerFonte(x.fonte); fontesMudaram = true; desenharFontes(); } })));
   ul.replaceChildren(...(itens.length ? itens : [el('li', {}, el('div', { class: 'abrir muted' }, 'Nenhuma pasta ainda.'))]));
 }
 $('#btnConfig').onclick = () => {

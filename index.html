@@ -79,6 +79,12 @@
 
 <dialog id="dlgDrive">
   <h3 style="margin-top:0">Escolher pasta do Drive</h3>
+  <form class="colar" id="drvForm">
+    <input type="text" id="drvLink" placeholder="Colar o link da pasta" aria-label="Link da pasta do Drive" autocomplete="off">
+    <button class="btn" type="submit">Usar</button>
+  </form>
+  <p class="muted" id="drvMsg" style="font-size:.85rem;margin:6px 0 0" hidden></p>
+  <p class="muted" style="font-size:.85rem;margin:12px 0 6px">Ou navegue até ela:</p>
   <div class="trilha" id="drvTrilha"></div>
   <ul class="lista rolavel" id="drvLista"></ul>
   <div class="acoes" style="justify-content:space-between">

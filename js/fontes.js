@@ -33,7 +33,7 @@ async function listar(no, fresco) {
   return itens;
 }
 async function obterBlob(no) {
-  if (no.fonte.tipo === 'drive') return (await driveFetch(`${API}/files/${no.ref}?alt=media`)).blob();
+  if (no.fonte.tipo === 'drive') return (await driveFetch(`${API}/files/${no.ref}?alt=media&supportsAllDrives=true`)).blob();
   if (no.fonte.tipo === 'local') return no.ref.getFile();
   return no.ref;
 }
@@ -82,13 +82,32 @@ function idFonteLocal(nome) {
   while (usados.has(id)) id = base + '-' + i++;
   return id;
 }
+// nome que aparece na tela: o apelido dado pelo usuário ou o nome da pasta (busca a versão atual da fonte)
+function nomeFonte(f) {
+  const atual = [...estado.fontes, ...fontesLocais.map(x => x.fonte), ...fontesTemp.map(x => x.fonte)].find(y => y.id === f.id) || f;
+  return atual.apelido || atual.nome;
+}
+async function renomearFonte(fonte, apelido) {
+  apelido = (apelido || '').trim();
+  if (fonte.tipo === 'drive') {
+    const f = estado.fontes.find(y => y.id === fonte.id);
+    if (f) { if (apelido) f.apelido = apelido; else delete f.apelido; estado.fontesAtualizado = Date.now(); mudou(); }
+  } else {
+    if (apelido) fonte.apelido = apelido; else delete fonte.apelido;
+    const x = fontesLocais.find(y => y.fonte.id === fonte.id);
+    if (x) await idb.set('fontes', fonte.id, { fonte: x.fonte, handle: x.handle });
+  }
+}
 async function adicionarFonteDrive() {
   if (!tokenValido()) await pedirToken();
   try { await carregarEstado(); } catch {}
   const r = await escolherPastaDrive();
   if (!r) return false;
   if (estado.fontes.some(f => f.pastaId === r.pastaId)) { aviso('Essa pasta já está na biblioteca'); return false; }
-  estado.fontes.push({ id: 'd' + Date.now().toString(36), tipo: 'drive', pastaId: r.pastaId, nome: r.nome });
+  const nova = { id: 'd' + Date.now().toString(36), tipo: 'drive', pastaId: r.pastaId, nome: r.nome };
+  const iguais = listaFontes().filter(x => semAcento(nomeFonte(x.fonte)).startsWith(semAcento(r.nome))).length;
+  if (iguais) nova.apelido = `${r.nome} (${iguais + 1})`; // duas fontes com o mesmo nome: numera para distinguir
+  estado.fontes.push(nova);
   estado.fontesAtualizado = Date.now(); mudou();
   return true;
 }
@@ -174,7 +193,7 @@ async function resolverNo(id) {
     }
     return no;
   }
-  const f = await (await driveFetch(`${API}/files/${encodeURIComponent(id)}?fields=id,name,mimeType,size`)).json();
+  const f = await (await driveFetch(`${API}/files/${encodeURIComponent(id)}?fields=id,name,mimeType,size&supportsAllDrives=true`)).json();
   return novoNo(estado.fontes[0] || { id: 'drive', tipo: 'drive', nome: 'Drive' }, f.name, f.mimeType === PASTA_MIME, f.id, f.id, f.size);
 }
 async function obterTitulo(id) {
@@ -284,7 +303,7 @@ async function abrirPdf(no) {
   let src;
   if (no.fonte.tipo === 'drive') {
     if (!tokenValido()) throw erroLogin();
-    src = { url: `${API}/files/${no.ref}?alt=media`, httpHeaders: { Authorization: 'Bearer ' + token.valor }, rangeChunkSize: 262144, disableAutoFetch: true };
+    src = { url: `${API}/files/${no.ref}?alt=media&supportsAllDrives=true`, httpHeaders: { Authorization: 'Bearer ' + token.valor }, rangeChunkSize: 262144, disableAutoFetch: true };
   } else src = { data: new Uint8Array(await (await obterBlob(no)).arrayBuffer()) };
   return lib.getDocument(src).promise;
 }
@@ -362,6 +381,12 @@ async function reduzir(blob, largura = 360) {
 }
 
 // ---------- escolher pasta do Drive ----------
+// aceita o link da pasta (drive.google.com/drive/folders/<id>, …?id=<id>, /u/1/folders/<id>) ou só o ID
+function idDaPastaDrive(texto) {
+  const t = (texto || '').trim();
+  const m = /\/folders\/([-\w]{10,})/.exec(t) || /[?&]id=([-\w]{10,})/.exec(t) || /^([-\w]{10,})$/.exec(t);
+  return m ? m[1] : null;
+}
 function escolherPastaDrive() {
   return new Promise(ok => {
     const dlg = $('#dlgDrive');
@@ -385,6 +410,21 @@ function escolherPastaDrive() {
         if (!pastas.length) ul.replaceChildren(el('li', {}, el('div', { class: 'abrir muted' }, 'Sem subpastas. Use esta pasta ou volte.')));
       } catch (e) { ul.replaceChildren(el('li', {}, el('div', { class: 'abrir' }, e.message))); }
     }
+    const msg = t => { $('#drvMsg').hidden = !t; $('#drvMsg').textContent = t || ''; };
+    msg(''); $('#drvLink').value = '';
+    $('#drvForm').onsubmit = async e => {
+      e.preventDefault();
+      const id = idDaPastaDrive($('#drvLink').value);
+      if (!id) return msg('Não reconheci esse link. Copie o endereço da pasta no Google Drive (ex.: drive.google.com/drive/folders/…).');
+      msg('Abrindo a pasta…');
+      try {
+        const f = await (await driveFetch(`${API}/files/${id}?fields=id,name,mimeType&supportsAllDrives=true`)).json();
+        if (f.mimeType !== PASTA_MIME) return msg('Esse link é de um arquivo, não de uma pasta.');
+        resultado = { pastaId: f.id, nome: f.name }; dlg.close();
+      } catch (err) {
+        msg(err.login ? err.message : 'Não consegui abrir essa pasta. Se ela é de outra conta, precisa estar compartilhada com a sua (ou com “qualquer pessoa com o link”).');
+      }
+    };
     $('#drvUsar').onclick = () => { const a = trilha[trilha.length - 1]; resultado = { pastaId: a.id, nome: a.nome }; dlg.close(); };
     $('#drvCancelar').onclick = () => dlg.close();
     dlg.onclose = () => { dlg.onclose = null; ok(resultado); };

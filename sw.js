@@ -17,7 +17,7 @@ self.addEventListener('fetch', e => {
 const tamanhos = new Map();
 async function tamanho(id, token) {
   if (!tamanhos.has(id)) {
-    const r = await fetch(`https://www.googleapis.com/drive/v3/files/${id}?fields=size`, { headers: { Authorization: 'Bearer ' + token } });
+    const r = await fetch(`https://www.googleapis.com/drive/v3/files/${id}?fields=size&supportsAllDrives=true`, { headers: { Authorization: 'Bearer ' + token } });
     if (!r.ok) return 0;
     tamanhos.set(id, Number((await r.json()).size) || 0);
   }
@@ -29,7 +29,7 @@ async function streamDrive(id, token, req) {
   const headers = { Authorization: 'Bearer ' + token };
   const range = req.headers.get('range');
   if (range) headers.Range = range;
-  const r = await fetch(`https://www.googleapis.com/drive/v3/files/${id}?alt=media`, { headers });
+  const r = await fetch(`https://www.googleapis.com/drive/v3/files/${id}?alt=media&supportsAllDrives=true`, { headers });
   const h = new Headers();
   for (const k of ['content-type', 'content-length', 'content-range', 'last-modified', 'etag']) {
     const v = r.headers.get(k); if (v) h.set(k, v);
