@@ -391,7 +391,9 @@ function escolherPastaDrive() {
   return new Promise(ok => {
     const dlg = $('#dlgDrive');
     const trilha = [{ id: 'root', nome: 'Meu Drive' }];
-    let resultado = null;
+    // resolve na hora (não espera o evento 'close', que o navegador pode atrasar com a aba em segundo plano)
+    let feito = false;
+    const fim = r => { if (feito) return; feito = true; dlg.onclose = null; if (dlg.open) dlg.close(); ok(r); };
     async function mostrar() {
       const atual = trilha[trilha.length - 1];
       $('#drvTrilha').replaceChildren(...trilha.map((p, i) => el('button', { type: 'button', onclick: () => { trilha.length = i + 1; mostrar(); } }, p.nome)));
@@ -420,14 +422,14 @@ function escolherPastaDrive() {
       try {
         const f = await (await driveFetch(`${API}/files/${id}?fields=id,name,mimeType&supportsAllDrives=true`)).json();
         if (f.mimeType !== PASTA_MIME) return msg('Esse link é de um arquivo, não de uma pasta.');
-        resultado = { pastaId: f.id, nome: f.name }; dlg.close();
+        fim({ pastaId: f.id, nome: f.name });
       } catch (err) {
         msg(err.login ? err.message : 'Não consegui abrir essa pasta. Se ela é de outra conta, precisa estar compartilhada com a sua (ou com “qualquer pessoa com o link”).');
       }
     };
-    $('#drvUsar').onclick = () => { const a = trilha[trilha.length - 1]; resultado = { pastaId: a.id, nome: a.nome }; dlg.close(); };
-    $('#drvCancelar').onclick = () => dlg.close();
-    dlg.onclose = () => { dlg.onclose = null; ok(resultado); };
+    $('#drvUsar').onclick = () => { const a = trilha[trilha.length - 1]; fim({ pastaId: a.id, nome: a.nome }); };
+    $('#drvCancelar').onclick = () => fim(null);
+    dlg.onclose = () => fim(null);
     dlg.showModal();
     mostrar();
   });
