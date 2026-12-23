@@ -97,24 +97,82 @@ function aplicarTema() { if (pref.tema === 'auto') document.documentElement.remo
 const temaEscuro = () => pref.tema === 'dark' || (pref.tema === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
 aplicarTema();
 
-// ---------- login Google ----------
+// ---------- login Google e persistência ----------
 let token = ls.get('token', null);
 const tokenValido = () => !!(token && token.expira > Date.now() + 60000);
-function pedirToken(silencioso) {
-  return new Promise((ok, falha) => {
-    if (!window.google || !google.accounts) return falha(new Error('O login do Google ainda está carregando. Tente de novo.'));
-    google.accounts.oauth2.initTokenClient({
-      client_id: CLIENT_ID, scope: ESCOPOS,
-      callback: r => {
-        if (r.error) return falha(new Error(r.error));
+let renovandoPromessa = null;
+
+function notificarServiceWorkerToken() {
+  if (navigator.serviceWorker && navigator.serviceWorker.controller && token && token.valor) {
+    navigator.serviceWorker.controller.postMessage({ tipo: 'token', valor: token.valor });
+  }
+}
+
+async function salvarEmailUsuario() {
+  try {
+    if (!tokenValido()) return;
+    const r = await fetch(`${API}/about?fields=user(emailAddress)`, {
+      headers: { Authorization: 'Bearer ' + token.valor }
+    });
+    if (r.ok) {
+      const j = await r.json();
+      if (j.user && j.user.emailAddress) ls.set('login_email', j.user.emailAddress);
+    }
+  } catch (e) {
+    console.warn('Não foi possível obter email do usuário:', e);
+  }
+}
+
+function pedirToken(silencioso = false) {
+  if (silencioso && tokenValido()) return Promise.resolve(token);
+  if (renovandoPromessa) return renovandoPromessa;
+  renovandoPromessa = new Promise((ok, falha) => {
+    if (!window.google || !google.accounts) {
+      renovandoPromessa = null;
+      return falha(new Error('O login do Google ainda está carregando. Tente de novo.'));
+    }
+    const email = ls.get('login_email', null);
+    const client = google.accounts.oauth2.initTokenClient({
+      client_id: CLIENT_ID,
+      scope: ESCOPOS,
+      callback: async r => {
+        renovandoPromessa = null;
+        if (r.error) {
+          if (r.error !== 'access_denied') ls.del('login_email');
+          return falha(new Error(r.error));
+        }
         token = { valor: r.access_token, expira: Date.now() + (Number(r.expires_in) || 3600) * 1000 };
-        ls.set('token', token); ok();
+        ls.set('token', token);
+        notificarServiceWorkerToken();
+        if (!email) await salvarEmailUsuario();
+        ok(token);
       },
-      error_callback: e => falha(new Error(e.type === 'popup_closed' ? 'login cancelado' : (e.type || 'login cancelado'))),
-    }).requestAccessToken({ prompt: silencioso ? '' : 'consent' });
+      error_callback: e => {
+        renovandoPromessa = null;
+        falha(new Error(e.type === 'popup_closed' ? 'login cancelado' : (e.type || 'login cancelado')));
+      },
+    });
+
+    const opts = { prompt: '' }; // Nunca força tela de consentimento se já autorizou
+    if (email) opts.login_hint = email;
+    client.requestAccessToken(opts);
+  });
+  return renovandoPromessa;
+}
+
+// Deve ser chamada sincronamente no início de um clique/toque para preservar o gesto do usuário
+function garantirTokenNoClique(fonte) {
+  if (tokenValido()) return Promise.resolve(true);
+  if (fonte && fonte.tipo !== 'drive') return Promise.resolve(true);
+  if (!estado.fontes.length) return Promise.resolve(true);
+  return pedirToken(false).then(() => true, e => {
+    aviso('Não foi possível reconectar: ' + e.message);
+    return false;
   });
 }
+
 const erroLogin = () => Object.assign(new Error('Entre com o Google para ver as pastas do Drive.'), { login: true });
+
 async function driveFetch(url, opcoes = {}) {
   if (!tokenValido()) throw erroLogin();
   const r = await fetch(url, { ...opcoes, headers: { ...(opcoes.headers || {}), Authorization: 'Bearer ' + token.valor } });

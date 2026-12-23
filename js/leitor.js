@@ -68,12 +68,25 @@ async function carregarCapitulo(pos) {
   } catch (e) { if (g === L.gen) erroLeitor(e); }
 }
 function erroLeitor(e) {
-  if (e && e.login) { fecharLeitor(); return telaLogin('Sua sessão do Google expirou. Entre de novo para continuar.'); }
+  if (e && e.login) {
+    mostrarArea('rolagem');
+    const repetir = L.tipo === 'imagens' ? L.pag : L.pos;
+    rolagem.replaceChildren(el('div', { class: 'fim-cap' },
+      el('p', {}, 'Sua sessão do Google expirou.'),
+      el('button', { class: 'btn', onclick: async () => {
+        if (await garantirTokenNoClique(L.t && L.t.fonte)) carregarCapitulo(repetir);
+      } }, 'Reconectar e continuar')));
+    return;
+  }
   if (e && e.abrirComoTitulo) { const no = e.abrirComoTitulo; criarTitulo(no, categoriaDe(L.t)); fecharLeitor(); return location.replace('#/t/' + enc(no.id)); }
   mostrarArea('rolagem');
-  rolagem.replaceChildren(el('div', { class: 'fim-cap' }, el('p', {}, String(e && e.message || e)), el('button', { class: 'btn', onclick: () => carregarCapitulo(L.pag) }, 'Tentar de novo')));
   const repetir = L.tipo === 'imagens' ? L.pag : L.pos;
-  rolagem.querySelector('.btn').onclick = () => carregarCapitulo(repetir);
+  rolagem.replaceChildren(el('div', { class: 'fim-cap' }, el('p', {}, String(e && e.message || e)), el('button', { class: 'btn', onclick: async () => {
+    if (L.t && L.t.fonte.tipo === 'drive' && !tokenValido()) {
+      if (!(await garantirTokenNoClique(L.t.fonte))) return;
+    }
+    carregarCapitulo(repetir);
+  } }, 'Tentar de novo')));
 }
 function fimDeCapitulo() {
   const prox = L.caps[L.idx + 1];
@@ -83,9 +96,12 @@ function fimDeCapitulo() {
     // no fim do último: atalho para marcar a obra como terminada (só se o usuário tocar)
     !prox && !(estado.titulos[L.t.id] || {}).terminado ? el('div', {}, el('button', { class: 'btn sec', onclick: e => { alternarTerminado(L.t); e.currentTarget.replaceWith(el('p', {}, '✓ Marcado como terminado')); } }, '✓ Marcar como terminado')) : null);
 }
-function irCapitulo(delta) {
+async function irCapitulo(delta) {
   const n = L.idx + delta;
   if (n < 0 || n >= L.caps.length) return;
+  if (L.t && L.t.fonte.tipo === 'drive' && !tokenValido()) {
+    if (!(await garantirTokenNoClique(L.t.fonte))) return;
+  }
   L.idx = n; leitor.classList.remove('oculto');
   history.replaceState(null, '', rotaLeitor(L.t.id, capAtual().id, ''));
   carregarCapitulo(0);

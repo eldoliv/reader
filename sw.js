@@ -4,6 +4,11 @@
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 
+let tokenAtual = null;
+self.addEventListener('message', e => {
+  if (e.data && e.data.tipo === 'token' && e.data.valor) tokenAtual = e.data.valor;
+});
+
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   if (u.origin !== self.location.origin) return;
@@ -25,8 +30,9 @@ async function tamanho(id, token) {
 }
 
 async function streamDrive(id, token, req) {
-  if (!token || !/^[-\w]+$/.test(id)) return new Response('pedido inválido', { status: 400 });
-  const headers = { Authorization: 'Bearer ' + token };
+  const tok = tokenAtual || token;
+  if (!tok || !/^[-\w]+$/.test(id)) return new Response('pedido inválido', { status: 400 });
+  const headers = { Authorization: 'Bearer ' + tok };
   const range = req.headers.get('range');
   if (range) headers.Range = range;
   const r = await fetch(`https://www.googleapis.com/drive/v3/files/${id}?alt=media&supportsAllDrives=true`, { headers });

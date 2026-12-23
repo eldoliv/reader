@@ -144,7 +144,7 @@ function montarTemp(files) {
   return true;
 }
 async function removerFonte(fonte) {
-  if (fonte.tipo === 'drive') { estado.fontes = estado.fontes.filter(f => f.id !== fonte.id); estado.fontesAtualizado = Date.now(); mudou(); }
+  if (fonte.tipo === 'drive') { estado.fontes = estado.fontes.filter(f => f.id !== fonte.id); estado.fontesAtualizado = Date.now(); mudou(); await idb.del('capas', 'catalogo:' + fonte.id); }
   else if (fonte.tipo === 'local') { fontesLocais = fontesLocais.filter(x => x.fonte.id !== fonte.id); await idb.del('fontes', fonte.id); }
   else { const i = fontesTemp.findIndex(x => x.fonte.id === fonte.id); if (i >= 0) fontesTemp.splice(i, 1); }
   for (const [id, t] of titulos) if (t.fonte.id === fonte.id) titulos.delete(id);
@@ -160,6 +160,16 @@ function criarTitulo(no, catPasta) {
   if (velho && velho.tipoAuto) t.tipoAuto = velho.tipoAuto;
   titulos.set(t.id, t); return t;
 }
+async function restaurarCatalogoDrive(f) {
+  const salvo = await idb.get('capas', 'catalogo:' + f.id);
+  if (!Array.isArray(salvo)) return;
+  for (const item of salvo) {
+    const no = novoNo(f, item.noNome || item.nome, item.pasta, item.id, item.ref, item.tamanho);
+    const t = { id: item.id, nome: item.nome, no, fonte: f, catPasta: item.catPasta, arquivo: item.arquivo };
+    if (item.tipoAuto) t.tipoAuto = item.tipoAuto;
+    titulos.set(t.id, t);
+  }
+}
 let escaneado = false;
 async function escanear(fresco) {
   if (fresco) cacheLista.clear();
@@ -169,14 +179,29 @@ async function escanear(fresco) {
     try {
       const raiz = raizDe(x);
       const filhos = await listar(raiz, fresco);
-      if (filhos.some(n => !n.pasta && RX.img.test(n.nome) && !CAPA_RX.test(n.nome))) { criarTitulo(raiz, null); return; }
-      await Promise.all(filhos.map(async n => {
-        const cat = n.pasta && categoriaDaPasta(n.nome);
-        if (cat) { for (const m of await listar(n, fresco)) if (ehTitulo(m)) criarTitulo(m, cat); }
-        else if (ehTitulo(n)) criarTitulo(n, null);
-      }));
-    } catch (e) { falhas.push({ fonte: x.fonte, erro: e }); }
+      if (filhos.some(n => !n.pasta && RX.img.test(n.nome) && !CAPA_RX.test(n.nome))) { criarTitulo(raiz, null); }
+      else {
+        await Promise.all(filhos.map(async n => {
+          const cat = n.pasta && categoriaDaPasta(n.nome);
+          if (cat) { for (const m of await listar(n, fresco)) if (ehTitulo(m)) criarTitulo(m, cat); }
+          else if (ehTitulo(n)) criarTitulo(n, null);
+        }));
+      }
+      if (x.fonte.tipo === 'drive') {
+        const daFonte = [...titulos.values()].filter(t => t.fonte.id === x.fonte.id).map(t => ({
+          id: t.id, nome: t.nome, noNome: t.no.nome, pasta: t.no.pasta, ref: t.no.ref, tamanho: t.no.tamanho,
+          catPasta: t.catPasta, arquivo: t.arquivo, tipoAuto: t.tipoAuto || null,
+        }));
+        idb.set('capas', 'catalogo:' + x.fonte.id, daFonte);
+      }
+    } catch (e) {
+      falhas.push({ fonte: x.fonte, erro: e });
+      if (x.fonte.tipo === 'drive') await restaurarCatalogoDrive(x.fonte);
+    }
   }));
+  if (!tokenValido()) {
+    await Promise.all(estado.fontes.map(f => restaurarCatalogoDrive(f)));
+  }
   escaneado = true;
   return falhas;
 }
